@@ -46,10 +46,6 @@ To see what differs, write out the state value by value from both sides and comp
 
 Builds the recorder (macOS, clang) and writes the games listed in it to `tests/traces/`. The same list gives the same files.
 
-## Rules for changing the rules
-
-Don't, unless the original does it too. `core/rules.gd` keeps the original's order of operations, its whole-number arithmetic and its oddities, because the recorded games only match that way. A renderer must never call `random_int`: the rules' random numbers are part of the game.
-
 ## Credits
 
 Glypha III is by John Calhoun (Soft Dorothy Software). The rules here come from his game by way of the C++ port by Kevin Wojniak, which is MIT licensed (`reference/original/LICENSE.md`).
