@@ -29,6 +29,8 @@ const VOICES := 16
 # quite alike, so that they do not add up to a rattle.
 const ENEMY_FLAP_VOLUME := 0.22
 const ENEMY_FLAP_PITCHES := Vector2(0.93, 1.07)
+# The two feet do not sound alike: every other footstep is lower.
+const SECOND_FOOT_PITCH := 0.86
 # An egg that lands this fast (sixteenths of a pixel a step) knocks at full
 # volume, a slower one softer.
 const LOUD_EGG_SPEED := 128.0
@@ -36,6 +38,7 @@ const WALL_FADE := 0.2  # seconds the wall's grind takes to die away
 
 var _voices: Array[AudioStreamPlayer] = []
 var _next_voice: int = 0
+var _second_foot: bool = false
 var _wall: AudioStreamPlayer = AudioStreamPlayer.new()
 var _wall_held: bool = false
 
@@ -67,7 +70,8 @@ func play_events(events: Array[Dictionary]) -> void:
 			Rules.EV_GAME_OVER:
 				_play(MUSIC)
 			Rules.EV_PLAYER_STEP:
-				_play(WALK)
+				_play(WALK, 1.0, SECOND_FOOT_PITCH if _second_foot else 1.0)
+				_second_foot = not _second_foot
 			Rules.EV_PLAYER_SKID:
 				pass  # no sound yet: the skid tried so far was wrong
 			Rules.EV_PLAYER_LANDED, Rules.EV_PLAYER_HIT_LEDGE, Rules.EV_PLAYER_HIT_ROOF:
