@@ -4,7 +4,7 @@ Glypha III rebuilt in Godot 4: the original's rules, number for number, with eve
 
 ![A rider on a ledge and two masked birds in the hall](docs/hall.png)
 
-It plays. Everything is drawn anew: the hall at four times the original's size, and the rider, the beasts, the eye and the hand at eight times, in the original's poses. The lance has a point at both ends, since the rules let either end win, and the hand is a clawed hand of glowing rock that rises from the lava and drips. The sounds are new too, built from noise and sine waves.
+It plays. Everything is drawn anew: the hall at four times the original's size, and the rider, the beasts, the eye and the hand at eight times, in the original's poses. The lance has a point at both ends, since the rules let either end win, and the hand is a clawed hand of glowing rock that rises from the lava and drips. The sounds are new too, built from noise and sine waves, all but the footstep, which is a recording.
 
 ## Play
 
@@ -49,3 +49,5 @@ Builds the recorder (macOS, clang) and writes the games listed in it to `tests/t
 ## Credits
 
 Glypha III is by John Calhoun (Soft Dorothy Software). The rules here come from his game by way of the C++ port by Kevin Wojniak, which is MIT licensed (`reference/original/LICENSE.md`). This version is MIT licensed as well (`LICENSE`).
+
+The footstep (`assets/sounds/walk.wav`) is cut from a recording in VSCO 2 Community Edition by Versilian Studios and Ivy Audio (a stick on the rim of a large drum), which is CC0.
