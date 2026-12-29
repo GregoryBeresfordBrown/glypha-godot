@@ -2,7 +2,7 @@
 
 Glypha III rebuilt in Godot 4: the original's rules, number for number, with everything seen and heard made new.
 
-It plays. The pictures and sounds are stand-ins: the original's pictures, and the sounds made for the C++ fork.
+It plays. It has two looks, changed with the Look button: the original's pictures, and a hall drawn anew at four times the size (the birds in it are still the original's). The sounds are the ones made for the C++ fork.
 
 ## Play
 
@@ -18,13 +18,14 @@ It reads the signing team and bundle identifier from `local.env` (see the script
 
 ## What is where
 
-- `game/`: the game around the rules. `main.gd` steps the rules, `classic_view.gd` draws them with the original's pictures, `sounds.gd` turns what happened into sounds, `touch_controls.gd` and `menus.gd` are what the player touches. The picture and the sounds only follow the rules, so each can be replaced.
+- `game/`: the game around the rules. `main.gd` steps the rules, `classic_view.gd` and `hall_view.gd` are the two looks (`view.gd` is what they share), `sounds.gd` turns what happened into sounds, `touch_controls.gd` and `menus.gd` are what the player touches. The picture and the sounds only follow the rules, so each can be replaced.
 - `core/rules.gd`: the rules. No drawing, no sound, no input devices, no clock. Give it the keys held, thirty times a second, and read the state and the events back. `core/rect.gd` is its rectangle.
 - `reference/original/`: the rules of the original (kainjow/Glypha, see `COMMIT`), untouched.
 - `reference/recorder.cpp`: runs the original with no screen and no sound, lets a scripted player play, and writes a checksum of the whole state after every step.
 - `tests/traces/`: 36 games recorded that way, 204,376 steps.
 - `tests/run_traces.gd`: replays those games through `core/rules.gd` and compares every step.
 - `tests/shots.gd`: plays a game by script in the real window and saves pictures of it.
+- `tools/draw-hall.py`: draws the new hall's pictures (`assets/hall/`). They are drawn by this script and nothing else, so change the script and run it again.
 
 ## Test
 
