@@ -329,12 +329,13 @@ def ghost():
 
 # ---- The three beasts ----
 
+# The two dark ones are kept a shade off the stone they fly in front of.
 BEASTS = {
-    "owl": {"body": ("#5d6172", "#2b2d38"), "stripe": "#4674ff", "wing": ("#ff6a55", "#b8161d", "#6b0a10"),
+    "owl": {"body": ("#858a9f", "#434657"), "stripe": "#4674ff", "wing": ("#ff6a55", "#b8161d", "#6b0a10"),
             "wing_line": "#4d080c", "feet": "#f58a1e"},
     "wolf": {"body": ("#4a63ee", "#1b2590"), "stripe": "#10186a", "wing": ("#74ee7c", "#17992e", "#0b5c18"),
              "wing_line": "#07400f", "feet": "#e63b2c"},
-    "jackal": {"body": ("#55496f", "#1d1829"), "stripe": "#9a9db3", "wing": ("#6fa6ff", "#2048d8", "#102a8c"),
+    "jackal": {"body": ("#7c69ab", "#372b54"), "stripe": "#9a9db3", "wing": ("#6fa6ff", "#2048d8", "#102a8c"),
                "wing_line": "#0b1d63", "feet": "#f6d42a"},
 }
 
@@ -379,7 +380,7 @@ def head_wolf(cx, cy, c):
 
 
 def head_jackal(cx, cy, c):
-    fur = grad("#5a4d78", "#1a1524")
+    fur = grad("#74639c", "#2c2244")
     out = [shape([(cx - 4.0, cy - 1.8), (cx - 3.6, cy - 10.4, 1), (cx - 0.8, cy - 3.6)], fur),
            shape([(cx - 3.3, cy - 3.4), (cx - 3.25, cy - 8.2, 1), (cx - 1.8, cy - 3.9)], "#9a5aa8", "#9a5aa8", 0.1),
            shape([(cx - 1.6, cy - 3.2), (cx - 0.2, cy - 9.8, 1), (cx + 1.6, cy - 3.0)], fur),
@@ -597,16 +598,16 @@ def of_every_beast(draw, one, other):
 # name: (frame width, frame height, how the frames are lit, [(what to draw, turned round), ...])
 # The frames are in the order of the original's pictures, which is the rules' numbering.
 SHEETS = {
-    "player": (48, 48, "rim", [(flying_up, False), (flying_down, False), (flying_down, True), (flying_up, True),
+    "player": (48, 48, "", [(flying_up, False), (flying_down, False), (flying_down, True), (flying_up, True),
                                (lambda: player("folded", "stride"), False),
                                (lambda: player("folded", "pass"), False),
                                (lambda: player("folded", "pass"), True),
                                (lambda: player("folded", "stride"), True),
                                (skeleton, False), (skeleton, True), (pile, False)]),
     "player_idle": (48, 48, "", [(ghost, False)]),
-    "enemy_walk": (48, 48, "rim", of_every_beast(beast_walk, False, True)),
-    "enemy_fly": (64, 40, "rim", of_every_beast(beast_fly, False, True)),
-    "egg": (24, 24, "rim", [(egg, False)]),
+    "enemy_walk": (48, 48, "", of_every_beast(beast_walk, False, True)),
+    "enemy_fly": (64, 40, "", of_every_beast(beast_fly, False, True)),
+    "egg": (24, 24, "", [(egg, False)]),
     "eye": (48, 31, "eyeglow", [(lambda part=part: eye(part), False) for part in (1.0, 0.62, 0.3, 0.0)]),
     "hand": (56, 57, "heat", [(lambda: hand(False), False), (lambda: hand(True), False)]),
 }
@@ -623,8 +624,8 @@ def halo(name, colour, opacity, spread):
 </filter>'''
 
 
-# "rim" is the pale edge that lifts a figure off the dark stone.
-FILTERS = halo("rim", "#ffe7b0", 0.5, 0.8) + halo("eyeglow", "#6f8cff", 0.8, 1.3) + halo("heat", "#ff8a1e", 0.8, 1.4) + '''
+# Only what gives light has light round it: the eye and the hand of lava.
+FILTERS = halo("eyeglow", "#6f8cff", 0.8, 1.3) + halo("heat", "#ff8a1e", 0.8, 1.4) + '''
 <filter id="ghost" x="-6" y="-6" width="90" height="80" filterUnits="userSpaceOnUse">
   <feColorMatrix in="SourceGraphic" type="matrix"
     values="0.25 0.25 0.25 0 0.58  0.25 0.25 0.25 0 0.66  0.25 0.25 0.25 0 0.78  0 0 0 0.92 0" result="pale"/>
