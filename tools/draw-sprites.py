@@ -339,32 +339,42 @@ BEASTS = {
 }
 
 
+def mask(cx, cy, top, bottom):
+    """A mask over the face, seen from the side: a brow, a nose, a chin, a slit to see through."""
+    dark = "#140e16"
+    out = [shape([(cx - 1.4, cy - 3.5), (cx + 1.2, cy - 4.1), (cx + 3.0, cy - 2.9), (cx + 3.3, cy - 1.0),
+                  (cx + 5.1, cy + 0.9, 1), (cx + 3.5, cy + 1.6), (cx + 3.6, cy + 2.7), (cx + 2.6, cy + 4.1),
+                  (cx + 0.2, cy + 4.4), (cx - 1.7, cy + 2.6), (cx - 2.1, cy - 0.6)], grad(top, bottom), OUT, 0.55)]
+    out.append(f'<path d="M{cx + 0.7:.2f} {cy - 1.1:.2f} Q{cx + 1.9:.2f} {cy - 2.2:.2f} {cx + 3.0:.2f} {cy - 1.4:.2f} '
+               f'Q{cx + 1.9:.2f} {cy - 0.5:.2f} {cx + 0.7:.2f} {cy - 1.1:.2f}Z" fill="{dark}"/>')
+    out.append(stroke([(cx + 2.1, cy + 2.5), (cx + 3.5, cy + 2.3)], dark, 0.3))
+    return "".join(out)
+
+
+# The rules call the three kinds owl, wolf and jackal. The original's pictures
+# show birds in masks: a white one, a brown one under a headdress, a jackal's.
+
 def head_owl(cx, cy, c):
+    """A dark hood with a crest, and a white mask."""
     body = grad(*c["body"])
-    out = [shape([(cx - 3.8, cy - 2.4), (cx - 2.8, cy - 8.6, 1), (cx - 0.2, cy - 3.8)], body),
-           shape([(cx - 0.8, cy - 3.6), (cx + 1.2, cy - 7.8, 1), (cx + 2.8, cy - 3.4)], body),
-           dot(cx, cy, 4.8, body, OUT, 0.7),
-           oval(cx + 0.9, cy + 0.4, 3.5, 3.8, grad("#ffffff", "#cdd0d9"), "#666a7a", 0.35),
-           dot(cx + 1.7, cy - 0.5, 1.75, "#f8b021", OUT, 0.45),
-           dot(cx + 2.0, cy - 0.5, 0.9, "#0d0a0f"),
-           dot(cx + 2.35, cy - 0.9, 0.3, "#ffffff"),
-           shape([(cx + 3.5, cy + 1.0, 1), (cx + 6.0, cy + 1.8), (cx + 4.3, cy + 3.5, 1)], "#eba822", OUT, 0.45)]
+    out = [shape([(cx - 3.4, cy - 2.6), (cx - 1.4, cy - 8.8, 1), (cx + 0.6, cy - 3.8)], body),
+           dot(cx - 0.9, cy + 0.2, 4.8, body, OUT, 0.7),
+           stroke([(cx - 1.5, cy - 8.2), (cx - 3.6, cy - 4.2), (cx - 5.5, cy - 0.4), (cx - 4.9, cy + 3.2)],
+                  c["stripe"], 0.9),
+           mask(cx, cy, "#ffffff", "#d3d1ca")]
     return "".join(out)
 
 
 def head_wolf(cx, cy, c):
-    fur = grad("#c98a40", "#8a5620")
-    out = [shape([(cx - 3.6, cy - 2.2), (cx - 2.6, cy - 8.8, 1), (cx + 0.4, cy - 3.6)], fur),
-           shape([(cx - 2.7, cy - 3.2), (cx - 2.4, cy - 6.8, 1), (cx - 0.8, cy - 3.6)], "#5e3512", "#5e3512", 0.1),
-           shape([(cx - 4.2, cy + 0.4), (cx - 2.6, cy - 3.4), (cx + 1.0, cy - 3.9), (cx + 3.6, cy - 1.9),
-                  (cx + 7.6, cy - 0.3), (cx + 8.1, cy + 1.2, 1), (cx + 6.2, cy + 2.4), (cx + 2.4, cy + 3.6),
-                  (cx - 1.6, cy + 4.2), (cx - 3.8, cy + 3.0)], fur),
-           shape([(cx + 2.4, cy + 1.7), (cx + 7.4, cy + 1.0), (cx + 6.2, cy + 2.2), (cx + 2.6, cy + 3.3)],
-                 "#ecc892", "#ecc892", 0.1),
-           stroke([(cx + 3.4, cy + 2.2), (cx + 7.2, cy + 1.5)], "#4a2a10", 0.3),
-           dot(cx + 7.7, cy + 0.3, 0.8, "#1a1014"),
-           oval(cx + 1.7, cy - 1.2, 1.05, 0.8, "#ffe24a", OUT, 0.35),
-           dot(cx + 1.9, cy - 1.2, 0.42, "#111111")]
+    """A striped headdress that falls behind the neck, and a brown mask."""
+    cloth = grad("#3142c4", "#121a66")
+    out = [shape([(cx + 2.2, cy - 3.6), (cx + 0.2, cy - 5.7), (cx - 3.2, cy - 5.1), (cx - 5.7, cy - 1.6),
+                  (cx - 6.3, cy + 3.6), (cx - 4.4, cy + 5.8, 1), (cx - 2.0, cy + 4.4), (cx - 1.6, cy + 0.6),
+                  (cx - 0.6, cy - 2.6)], cloth),
+           stroke([(cx - 0.3, cy - 5.1), (cx - 2.9, cy - 1.0), (cx - 3.4, cy + 4.2)], GOLD, 0.45),
+           stroke([(cx - 2.7, cy - 4.7), (cx - 4.7, cy - 0.6), (cx - 5.2, cy + 3.8)], GOLD, 0.45),
+           mask(cx, cy, "#dea055", "#99611f"),
+           stroke([(cx - 1.3, cy - 3.3), (cx + 1.2, cy - 3.9), (cx + 2.8, cy - 2.9)], GOLD, 0.7)]
     return "".join(out)
 
 
