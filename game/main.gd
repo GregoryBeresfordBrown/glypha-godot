@@ -25,6 +25,10 @@ var _rules: Rules = null
 var _paused: bool = false
 var _scores: Scores = Scores.new()
 
+# The game's own part of the screen. Nothing of the game is drawn outside it:
+# a bird halfway over the edge shows its other half at the other side, not in
+# the margin.
+var _frame: Control = Control.new()
 var _view: View = null
 var _look: String = LOOKS[0]
 var _sounds: Sounds = Sounds.new()
@@ -39,6 +43,9 @@ func _ready() -> void:
 	_points = maxf(DisplayServer.screen_get_scale(), 1.0)
 	get_window().content_scale_factor = _points
 
+	_frame.clip_contents = true
+	_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_frame)
 	add_child(_sounds)
 	var over_the_game: CanvasLayer = CanvasLayer.new()
 	add_child(over_the_game)
@@ -165,8 +172,7 @@ func _set_look(look: String) -> void:
 	var was: View = _view
 	_view = HallView.new() if _look == "hall" else ClassicView.new()
 	_view.rules = _rules
-	add_child(_view)
-	move_child(_view, 0)
+	_frame.add_child(_view)
 	if was != null:
 		if was.scores_shown():
 			_view.show_scores(was.score_rows, was.score_marked)
@@ -202,8 +208,9 @@ func _show_what_fits() -> void:
 func _place() -> void:
 	var screen: Vector2 = get_viewport().get_visible_rect().size
 	var fit: float = minf(screen.x / GAME_SIZE.x, screen.y / GAME_SIZE.y)
+	_frame.size = GAME_SIZE * fit
+	_frame.position = (screen - _frame.size) / 2.0
 	_view.scale = Vector2(fit, fit)
-	_view.position = (screen - GAME_SIZE * fit) / 2.0
 
 	if OS.has_feature("mobile"):
 		var safe: Rect2i = DisplayServer.get_display_safe_area()
