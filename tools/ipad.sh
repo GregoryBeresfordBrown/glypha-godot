@@ -11,7 +11,12 @@
 # Needs Godot 4.8 with its export templates, and Xcode.
 set -e
 cd "$(dirname "$0")/.."
+# What the environment says goes before what the file says.
+ASKED_TEAM=$TEAM
+ASKED_BUNDLE=$BUNDLE
 [ -f local.env ] && source ./local.env
+TEAM=${ASKED_TEAM:-$TEAM}
+BUNDLE=${ASKED_BUNDLE:-$BUNDLE}
 : "${TEAM:?set TEAM (see the top of this script)}"
 : "${BUNDLE:?set BUNDLE (see the top of this script)}"
 
