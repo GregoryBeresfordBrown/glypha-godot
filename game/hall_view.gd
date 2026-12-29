@@ -3,6 +3,9 @@ extends "res://game/view.gd"
 ## (tools/draw-hall.py draws it) and in it the rider, the beasts, the eye and
 ## the hand eight times as fine (tools/draw-sprites.py). The layout and every
 ## pose are the original's to the pixel.
+##
+## The rules step thirty times a second; this look draws as often as the
+## screen shows a picture, each figure on its way from one step to the next.
 
 const Sprites := preload("res://game/hall_sprites.gd")
 const ScoreBoard := preload("res://game/score_board.gd")
@@ -86,8 +89,11 @@ func _init() -> void:
 
 
 func _process(delta: float) -> void:
-	# The flames and the lava move by themselves, smoothly, between the steps.
+	# The flames and the lava move by themselves, smoothly, between the steps,
+	# and the figures glide from where a step left them to where the next did.
 	_time += delta
+	glide.follow_the_clock()
+	_sprites.queue_redraw()
 	if _time >= _next_bubble:
 		_bubbles.append(_new_bubble(BUBBLE_SIZE, BUBBLE_SWELL, _somewhere_on_the_lava(), 0.65))
 		_next_bubble = _time + _chance.randf_range(BUBBLE_EVERY.x, BUBBLE_EVERY.y)
@@ -134,7 +140,7 @@ func _draw_flames(on: Node2D) -> void:
 
 func _draw_sprites(on: Node2D) -> void:
 	if playing():
-		Sprites.draw(on, rules, _time)
+		Sprites.draw(on, rules, glide, _time)
 
 
 # What lies over the birds: the scores with what still stands of the wall, and

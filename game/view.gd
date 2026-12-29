@@ -5,6 +5,7 @@ extends Node2D
 ## A look is a script that extends this one and draws. It only reads the rules.
 
 const Rules := preload("res://core/rules.gd")
+const Glide := preload("res://game/glide.gd")
 
 const SIZE := Vector2(640.0, 460.0)
 # The wall in the middle, which sinks to show the scores behind it.
@@ -19,12 +20,16 @@ var wall_open: int = 0  # rows of the wall that have sunk
 var score_rows: Array[Dictionary] = []
 var score_marked: int = -1
 
+## Where things were a step ago, for a look that draws them on their way.
+var glide: Glide = Glide.new()
+
 var _wall_goal: int = 0
 
 
 ## One step of time. Called thirty times a second, after the rules' step.
 func tick() -> void:
 	ticks += 1
+	glide.step(rules)
 	if wall_open < _wall_goal:
 		wall_open = mini(wall_open + WALL_SPEED, _wall_goal)
 	redraw()

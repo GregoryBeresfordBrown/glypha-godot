@@ -5,11 +5,14 @@ extends RefCounted
 ##
 ## Each picture is the original's pose in the original's box, so what is seen
 ## is what the rules play with. Which picture is shown when is the original's
-## (the draw functions of GLGame.cpp), with two liberties: a rider who has
-## not moved yet glows softly and does not flicker, and the hand trails lava.
+## (the draw functions of GLGame.cpp), with three liberties: a rider who has
+## not moved yet glows softly and does not flicker, the hand trails lava, and
+## everything is drawn on its way from the step before to the last one
+## (glide.gd).
 
 const Rules := preload("res://core/rules.gd")
 const Rect := preload("res://core/rect.gd")
+const Glide := preload("res://game/glide.gd")
 
 const PLAYER := preload("res://assets/hall/player.png")
 const PLAYER_IDLE := preload("res://assets/hall/player_idle.png")
@@ -29,15 +32,11 @@ const LAVA_SURFACE := 451.0
 const LAVA_DARK := Color(0.42, 0.09, 0.03)
 
 
-static func draw(on: CanvasItem, rules: Rules, time: float) -> void:
-	_draw_hand(on, rules)
-	_draw_eye(on, rules)
-	_draw_player(on, rules, time)
-	_draw_enemies(on, rules)
-
-
-static func _box(rect: Rect) -> Rect2:
-	return Rect2(rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top)
+static func draw(on: CanvasItem, rules: Rules, glide: Glide, time: float) -> void:
+	_draw_hand(on, rules, glide)
+	_draw_eye(on, rules, glide)
+	_draw_player(on, rules, glide, time)
+	_draw_enemies(on, rules, glide)
 
 
 # Draws frame `number` of a sheet whose frames are `frame` in size, in the box
@@ -65,10 +64,10 @@ static func _frame_across_the_edge(on: CanvasItem, sheet: Texture2D, frame: Vect
 		_frame(on, sheet, frame, number, box, sunk)
 
 
-static func _draw_hand(on: CanvasItem, rules: Rules) -> void:
+static func _draw_hand(on: CanvasItem, rules: Rules, glide: Glide) -> void:
 	if rules.hand.mode != Rules.OUT_GRABETH and rules.hand.mode != Rules.CLUTCHING:
 		return
-	var box: Rect2 = _box(rules.hand.dest)
+	var box: Rect2 = glide.box(&"hand", rules.hand.dest)
 	# The arm goes on down into the lava it is made of.
 	var from: float = box.end.y - 1.0
 	if from < LAVA_SURFACE:
@@ -85,26 +84,24 @@ static func _draw_hand(on: CanvasItem, rules: Rules) -> void:
 	_frame(on, HAND, Vector2(56.0, 57.0), 1 if rules.hand.mode == Rules.CLUTCHING else 0, box)
 
 
-static func _draw_eye(on: CanvasItem, rules: Rules) -> void:
+static func _draw_eye(on: CanvasItem, rules: Rules, glide: Glide) -> void:
 	if rules.eye.mode == Rules.STALKING:
-		_frame(on, EYE, Vector2(48.0, 31.0), rules.eye.src_num, _box(rules.eye.dest))
+		_frame(on, EYE, Vector2(48.0, 31.0), rules.eye.src_num, glide.box(&"eye", rules.eye.dest))
 
 
-static func _draw_player(on: CanvasItem, rules: Rules, time: float) -> void:
+static func _draw_player(on: CanvasItem, rules: Rules, glide: Glide, time: float) -> void:
 	var p: Rules.PlayerState = rules.player
 	var frame: Vector2 = Vector2(48.0, 48.0)
+	var box: Rect2 = glide.box(&"player", p.dest)
 	# The heap of bones sinks into the ground row by row.
-	var sunk: bool = p.mode == Rules.BONES
-	_frame(on, PLAYER, frame, p.src_num, _box(p.dest), sunk)
-	if p.wrapping:
-		_frame(on, PLAYER, frame, p.src_num, _box(p.wrap_dest), sunk)
+	_frame_across_the_edge(on, PLAYER, frame, p.src_num, box, p.mode == Rules.BONES)
 	if p.mode == Rules.IDLE:
 		# Just placed: it glows, and breathes, until the first move.
 		var glow: float = 0.5 + 0.4 * sin(time * 7.0)
-		_frame(on, PLAYER_IDLE, frame, 0, _box(p.dest), false, Color(1.0, 1.0, 1.0, glow))
+		_frame(on, PLAYER_IDLE, frame, 0, box, false, Color(1.0, 1.0, 1.0, glow))
 
 
-static func _draw_enemies(on: CanvasItem, rules: Rules) -> void:
+static func _draw_enemies(on: CanvasItem, rules: Rules, glide: Glide) -> void:
 	var walking: Vector2 = Vector2(48.0, 48.0)
 	var flying: Vector2 = Vector2(64.0, 40.0)
 	var egg: Vector2 = Vector2(24.0, 24.0)
@@ -113,15 +110,15 @@ static func _draw_enemies(on: CanvasItem, rules: Rules) -> void:
 		match e.mode:
 			Rules.SPAWNING:
 				# It rises out of the ledge row by row.
-				_frame(on, ENEMY_WALK, walking, e.src_num, _box(e.dest), true)
+				_frame(on, ENEMY_WALK, walking, e.src_num, glide.box(i, e.dest), true)
 			Rules.FLYING:
 				# Pictures 12 to 23 are the flying ones.
-				_frame_across_the_edge(on, ENEMY_FLY, flying, e.src_num - 12, _box(e.dest))
+				_frame_across_the_edge(on, ENEMY_FLY, flying, e.src_num - 12, glide.box(i, e.dest))
 			Rules.WALKING:
-				_frame(on, ENEMY_WALK, walking, e.src_num, _box(e.dest))
+				_frame(on, ENEMY_WALK, walking, e.src_num, glide.box(i, e.dest))
 			Rules.FALLING:
-				_frame_across_the_edge(on, EGG, egg, 0, _box(e.dest))
+				_frame_across_the_edge(on, EGG, egg, 0, glide.box(i, e.dest))
 			Rules.EGG_TIMER:
 				# In its last steps the egg sinks away row by row.
-				var box: Rect2 = _box(e.dest)
+				var box: Rect2 = glide.box(i, e.dest)
 				_frame_across_the_edge(on, EGG, egg, 0, box, box.size.y < egg.y)
