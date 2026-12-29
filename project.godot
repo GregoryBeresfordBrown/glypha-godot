@@ -1,0 +1,9 @@
+; Engine configuration file.
+; It is best edited with the Godot editor.
+
+config_version=5
+
+[application]
+
+config/name="Glypha"
+config/features=PackedStringArray("4.8")
