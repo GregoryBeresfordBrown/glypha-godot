@@ -491,18 +491,30 @@ def egg():
 EYE_BLUE = "#2b44dd"
 
 
-def eye(open_part):
-    """The eye, open by a part from 0 (shut) to 1."""
-    left, right, middle = (1.6, 7.0), (46.4, 6.2), 6.8
+EYE_MIDDLE = (24.0, 6.8)
+
+
+def eye_lines(open_part):
+    """The eye's own lines, open by a part from 0 (shut) to 1: the almond (a
+    path), the mark under it, a line that falls and curls (points), and the
+    drop that ends it (x, y, radius). The hall has the same lines cut into
+    its wall (tools/draw-hall.py), where the eye comes out."""
+    left, right, middle = (1.6, 7.0), (46.4, 6.2), EYE_MIDDLE[1]
     up, down = middle - 5.9 * open_part, middle + 5.9 * open_part
     almond = (f"M{left[0]} {left[1]} C12 {up - 0.4:.2f} 34 {up - 0.8:.2f} {right[0]} {right[1]} "
               f"C36 {down + 0.6:.2f} 13 {down + 0.4:.2f} {left[0]} {left[1]} Z")
+    curl = [(19.0, max(down, middle) + 0.4), (15.8, 16.2), (10.6, 20.2), (6.6, 23.6)]
+    return almond, curl, (5.6, 26.2, 2.7)
+
+
+def eye(open_part):
+    """The eye, open by a part from 0 (shut) to 1."""
+    almond, curl, drop = eye_lines(open_part)
+    middle = EYE_MIDDLE[1]
     name = f"eye{int(open_part * 100)}"
     out = []
-    # The mark under the eye: a line that falls and curls into a drop.
-    curl = [(19.0, max(down, middle) + 0.4), (15.8, 16.2), (10.6, 20.2), (6.6, 23.6)]
     out.append(limb(curl, 1.5, EYE_BLUE, "#0c1244", 0.5))
-    out.append(dot(5.6, 26.2, 2.7, grad("#4a63ff", "#1c2bb0"), "#0c1244", 0.6))
+    out.append(dot(*drop, grad("#4a63ff", "#1c2bb0"), "#0c1244", 0.6))
     if open_part > 0.0:
         out.append(f'<clipPath id="{name}"><path d="{almond}"/></clipPath>')
         out.append(f'<path d="{almond}" fill="url(#eyewhite)"/>')

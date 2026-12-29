@@ -19,6 +19,7 @@ them (platform_rects in core/rules.gd), the obelisks, the wall and the flames
 where the original draws them. Lengths below are in the original's pixels.
 """
 
+import importlib.util
 import math
 import os
 import random
@@ -383,11 +384,33 @@ def name_plate():
             f'fill="{GOLD}">GLYPHA</text>')
 
 
+def figures():
+    """tools/draw-sprites.py, for a shape the hall shares with a figure."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "draw-sprites.py")
+    spec = importlib.util.spec_from_file_location("draw_sprites", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+EYE_HOME = (296, 97)  # where the Eye appears (_init_eye in core/rules.gd)
+
+
 def carved_eye():
-    """The eye over the wall, cut into the stone. The Eye that hunts comes out of it."""
-    return (f'<g transform="translate(298,98) scale(1.85)">'
-            f'<g transform="translate(0.45,0.55)" opacity="0.2">{sign_eye("#ffffff")}</g>'
-            f'<g opacity="0.5">{sign_eye("#0a0b10")}</g></g>')
+    """The eye over the wall, cut into the stone: the Eye that hunts comes out
+    of it, so it has the Eye's own lines, in the place where the Eye appears."""
+    sprites = figures()
+    almond, curl, drop = sprites.eye_lines(1.0)
+
+    def cut(colour):
+        return (f'<path d="{almond}" fill="none" stroke="{colour}" stroke-width="2.3" stroke-linejoin="round"/>'
+                + sprites.stroke(curl, colour, 2.3)
+                + sprites.dot(*drop, colour)
+                + sprites.dot(*sprites.EYE_MIDDLE, 3.6, colour))
+
+    return (f'<g transform="translate({EYE_HOME[0]},{EYE_HOME[1]})">'
+            f'<g transform="translate(0.45,0.55)" opacity="0.2">{cut("#ffffff")}</g>'
+            f'<g opacity="0.5">{cut("#0a0b10")}</g></g>')
 
 
 # ---- Obelisks ----
