@@ -18,9 +18,12 @@ const GAME_SIZE := Vector2(640.0, 460.0)
 # The one rule that is not the original's: with this many birds in play, a
 # rider who lost a life comes back at the top of the hall, above them.
 const TOP_ENTRY_FROM := 5
+# Where a game with "Many birds" starts: wave 11, the first with eight at once.
+const MANY_BIRDS_LEVEL := 10
 
 var _rules: Rules = null
 var _paused: bool = false
+var _trying: bool = false  # a game started with many birds: it leaves no score
 var _scores: Scores = Scores.new()
 
 # The game's own part of the screen. Nothing of the game is drawn outside it:
@@ -51,6 +54,7 @@ func _ready() -> void:
 	over_the_game.add_child(_menus)
 
 	_menus.play_pressed.connect(_new_game)
+	_menus.many_birds_pressed.connect(_new_game.bind(MANY_BIRDS_LEVEL))
 	_menus.scores_pressed.connect(_show_or_hide_scores)
 	_menus.pause_pressed.connect(_pause)
 	_menus.resume_pressed.connect(_resume)
@@ -117,12 +121,13 @@ func _held() -> int:
 	return held
 
 
-func _new_game() -> void:
+func _new_game(level: int = 0) -> void:
 	# A new set of rules for every game: nothing is left over from the last.
 	_rules = Rules.new()
 	_rules.seed_random(randi())
 	_rules.top_entry_from = TOP_ENTRY_FROM
-	_rules.new_game()
+	_rules.start_at_level(level)
+	_trying = level > 0
 	_view.rules = _rules
 	_view.hide_scores()
 	_sounds.play_events(_rules.events)
@@ -131,7 +136,7 @@ func _new_game() -> void:
 
 
 func _game_over() -> void:
-	var place: int = _scores.add(_rules.score, _rules.level_on + 1)
+	var place: int = -1 if _trying else _scores.add(_rules.score, _rules.level_on + 1)
 	_view.show_scores(_scores.rows, place)
 	_show_what_fits()
 
