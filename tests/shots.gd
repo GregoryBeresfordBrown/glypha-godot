@@ -46,12 +46,12 @@ func _physics_process(_delta: float) -> bool:
 	if _main.get("_paused"):
 		_main.call("_resume")
 		_held = 0
+		_show_touch_controls()
 	if _step == 0:
 		_shoot("menu")
 	elif _step == 1:
 		_main.call("_new_game")
-		if _touch:
-			(_main.get("_controls") as Control).visible = true
+		_show_touch_controls()
 	elif _step in SHOTS:
 		_shoot("step%04d" % _step)
 	var rules: Rules = _main.get("_rules")
@@ -71,6 +71,12 @@ func _physics_process(_delta: float) -> bool:
 		_ending = true
 		_end()
 	return false
+
+
+# The game hides its touch controls where there is no touch screen, as here.
+func _show_touch_controls() -> void:
+	if _touch:
+		(_main.get("_controls") as Control).visible = true
 
 
 # The pictures of the end: the wall half down, then the scores, then the pause screen.
