@@ -10,7 +10,9 @@ Nothing is drawn by hand, so a change of mind is a change of a number.
         python3 tools/draw-hall.py [folder for the PNG files] [picture ...]
 
 Without a folder the pictures go to assets/hall. The picture "sample" is the
-whole hall at once, to look at; it is only drawn when asked for by name.
+whole hall at once, to look at; it is only drawn when asked for by name. So
+is "launch", the name alone, which iOS shows while the game starts: it goes
+into the folder launch (tools/export_presets.template.cfg names it there).
 
 The layout is the game's, to the pixel: the ledges are where the rules have
 them (platform_rects in core/rules.gd), the obelisks, the wall and the flames
@@ -359,17 +361,26 @@ def door():
                        f'stroke-opacity="0.4" stroke-width="0.8"/>')
             x += 77
     out.append("</g></g>")
-    # The name, inlaid in gold, in a border.
-    out.append(f'<rect x="26" y="26" width="{wide - 52}" height="46" rx="3" fill="#0d1022" opacity="0.82"/>')
-    out.append(f'<rect x="26" y="26" width="{wide - 52}" height="46" rx="3" fill="none" stroke="{GOLD}" '
-               f'stroke-width="1.4"/>')
-    out.append(f'<rect x="29" y="29" width="{wide - 58}" height="40" rx="2" fill="none" stroke="{GOLD_DIM}" '
-               f'stroke-width="0.7"/>')
-    out.append(f'<text x="{wide / 2}" y="59" text-anchor="middle" font-family="Avenir Next, Helvetica Neue, Arial" '
-               f'font-weight="800" font-size="27" letter-spacing="5" fill="{GOLD}">GLYPHA</text>')
+    out.append(name_plate())
     out.append(f'<rect x="0" y="0" width="{wide}" height="{tall}" fill="none" stroke="#000" stroke-opacity="0.6" '
                f'stroke-width="1.6"/>')
     return "".join(out)
+
+
+NAME_PLATE = (26, 26, WALL[2] - 52, 46)  # left, top, width, height, on the slab
+
+
+def name_plate():
+    """The name, inlaid in gold, in a border."""
+    left, top, wide, tall = NAME_PLATE
+    return (f'<rect x="{left}" y="{top}" width="{wide}" height="{tall}" rx="3" fill="#0d1022" opacity="0.82"/>'
+            f'<rect x="{left}" y="{top}" width="{wide}" height="{tall}" rx="3" fill="none" stroke="{GOLD}" '
+            f'stroke-width="1.4"/>'
+            f'<rect x="{left + 3}" y="{top + 3}" width="{wide - 6}" height="{tall - 6}" rx="2" fill="none" '
+            f'stroke="{GOLD_DIM}" stroke-width="0.7"/>'
+            f'<text x="{left + wide / 2}" y="{top + 33}" text-anchor="middle" '
+            f'font-family="Avenir Next, Helvetica Neue, Arial" font-weight="800" font-size="27" letter-spacing="5" '
+            f'fill="{GOLD}">GLYPHA</text>')
 
 
 def carved_eye():
@@ -542,7 +553,9 @@ PICTURES = {
     "lava": (lava_strip, 0, 446, W, 14),
     "flame": (lambda: flame(16, 18), 0, 0, 32, 32),
     "sample": (sample, 0, 0, W, H),
+    "launch": (name_plate, NAME_PLATE[0] - 2, NAME_PLATE[1] - 2, NAME_PLATE[2] + 4, NAME_PLATE[3] + 4),
 }
+ONLY_BY_NAME = {"sample", "launch"}
 
 
 def svg(name):
@@ -553,7 +566,7 @@ def svg(name):
 
 def main():
     folder = sys.argv[1] if len(sys.argv) > 1 else "assets/hall"
-    only = sys.argv[2:] or [name for name in PICTURES if name != "sample"]
+    only = sys.argv[2:] or [name for name in PICTURES if name not in ONLY_BY_NAME]
     os.makedirs(folder, exist_ok=True)
     from playwright.sync_api import sync_playwright
 
