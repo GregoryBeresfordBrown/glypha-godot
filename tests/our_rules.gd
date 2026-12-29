@@ -1,7 +1,7 @@
 extends SceneTree
 ## The rules that are ours, not the original's (core/rules.gd): where a rider
 ## comes back after a death when many birds are in play (top_entry_from), and
-## where the birds rise (birds_rise_in_the_middle).
+## where the birds go while he waits there (birds_gather_in_the_middle).
 ##
 ##     godot --headless --path . --script tests/our_rules.gd
 ##
@@ -62,33 +62,34 @@ func _init() -> void:
 	_check("a game starts on the bottom ledge as ever", not rules.player.at_the_top
 			and rules.player.dest.left == 296)
 
-	# Where the birds rise. Wave 11 has the four side ledges, wave 12 the
-	# middle ledge too, wave 15 is an egg wave.
-	_check("the rule off: birds rise from the upper ledges too", _rises(10, false).has(105))
-	_check("in the middle: never from the upper ledges", _rises(10, true) == [284])
-	_check("and from the middle ledge when there is one", _rises(11, true) == [190, 284])
-	_check("the eggs of an egg wave lie where they always did", _rises(14, true) == _rises(14, false))
+	# Where the birds go while he waits at the top: five of them, set to
+	# patrol right under him.
+	_check("the rule off: the birds stay up under him", _highest_bird_after_a_wait(false) < 120)
+	_check("gathering: none is left in the upper half of the hall", _highest_bird_after_a_wait(true) > 200)
 
 	print("OK" if _failed == 0 else "FAILED: %d" % _failed)
 	quit(1 if _failed > 0 else 0)
 
 
-# The heights of the ledges that the birds of a level rise from, over many
-# tries, lowest number (highest ledge) first.
-func _rises(level: int, in_the_middle: bool) -> Array[int]:
-	var rules: Rules = Rules.new()
-	rules.seed_random(11)
-	rules.start_at_level(level)
-	rules.birds_rise_in_the_middle = in_the_middle
-	var ledges: Array[int] = []
-	for i: int in 400:
-		rules.spawned_enemies = 0
-		rules.call("_init_enemy", i % rules.num_enemies, false)
-		var ledge: int = rules.enemies[i % rules.num_enemies].dest.top
-		if not ledges.has(ledge):
-			ledges.append(ledge)
-	ledges.sort()
-	return ledges
+# A rider waits at the top for 200 steps over five birds that patrol right
+# under him. Says where the top of the highest bird is then.
+func _highest_bird_after_a_wait(gather: bool) -> int:
+	var rules: Rules = _hall_with(5, 5)
+	rules.birds_gather_in_the_middle = gather
+	for i: int in 5:
+		var e: Rules.EnemyState = rules.enemies[i]
+		e.dest.set_to(40 + i * 110, 70, 104 + i * 110, 110)
+		e.h = e.dest.left * 16
+		e.v = e.dest.top * 16
+		e.target_alt = 65 * 16
+	rules.reset_player(false)
+	for step: int in 200:
+		rules.step(0)
+	var highest: int = 460
+	for i: int in 5:
+		if rules.enemies[i].mode == Rules.FLYING:
+			highest = mini(highest, rules.enemies[i].dest.top)
+	return highest
 
 
 # A game at wave 11 with so many birds flying low and the rest gone for good.

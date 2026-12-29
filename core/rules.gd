@@ -70,6 +70,9 @@ const INIT_NUM_LIVES := 5
 # Where a rider comes back at the top (see top_entry_from): left of the eye's
 # home or right of it, never over it.
 const TOP_ENTRIES: Array[int] = [200, 392]
+# The height the birds gather at meanwhile (see birds_gather_in_the_middle):
+# the one of the original's four patrol heights that lies over the middle ledges.
+const GATHER_ALT := 245 * 16
 const DONT_FLAP_VEL := 8
 
 const LIGHTNING_DELAY := 1.0 / 25.0
@@ -287,11 +290,12 @@ var right_lightning_pts: Array[Vector2i] = []
 ## of the hall, above them, and not on a ledge under them. 0: never, as in the
 ## original.
 var top_entry_from: int = 0
-## Ours, not the original's. The birds rise only in the middle of the hall:
-## from the two side ledges there, and from the middle ledge when there is
-## one, never from the upper ledges. false: from any ledge but the lowest, as
-## in the original. The eggs of an egg wave lie where they always did.
-var birds_rise_in_the_middle: bool = false
+## Ours, not the original's. While a rider waits at the top (top_entry_from)
+## the birds in the air make for the middle of the hall and gather there, so
+## that he has the height when he moves. They stay until they have crossed
+## the screen often enough to pick a new height, as ever. false: each keeps
+## the height it patrols at, as in the original.
+var birds_gather_in_the_middle: bool = false
 var num_ledges: int = 0  # the first num_ledges of platform_rects are there this level
 var level_on: int = 0  # 0 for the first level
 var lives_left: int = 0
@@ -1424,14 +1428,7 @@ func _set_enemy_initial_location(the_rect: Rect) -> bool:
 	var facing: bool
 
 	possibilities = num_ledges - 1
-	if birds_rise_in_the_middle and (level_on % 5) != 4:
-		# Of enemy_init_rects, 0 and 1 are the side ledges in the middle of
-		# the hall, 2 and 3 the upper ones, and 4 is the middle ledge.
-		where = random_int(3 if num_ledges > 5 else 2)
-		if where == 2:
-			where = 4
-	else:
-		where = random_int(possibilities)
+	where = random_int(possibilities)
 	the_rect.copy_from(enemy_init_rects[where])
 
 	match where:
@@ -1723,6 +1720,9 @@ func _handle_flying_enemies(i: int) -> void:
 		else:
 			should_flap = false
 	else:
+		if birds_gather_in_the_middle and player.mode == IDLE and player.at_the_top:
+			e.target_alt = GATHER_ALT
+			e.passes = 0
 		if e.v > e.target_alt and even_frame:
 			should_flap = true
 		else:
