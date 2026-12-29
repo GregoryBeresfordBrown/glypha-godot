@@ -7,6 +7,9 @@ const Look := preload("res://game/look.gd")
 
 const KNOB := 56.0
 const FLAP_DISC := 112.0
+# The stick is white and the flap gold: they are told apart without a word.
+const STICK_COLOUR := Color(1.0, 1.0, 1.0, 0.65)
+const FLAP_COLOUR := Look.GOLD
 # The rules read the keys 30 times a second and have to see the flap let go
 # between two flaps. Taps come faster than that, so they wait their turn here.
 const MAX_QUEUED_FLAPS := 3
@@ -112,17 +115,13 @@ func _touch_up(index: int) -> void:
 func _draw() -> void:
 	var base_at: Vector2 = _stick.base if _stick.held else _stick_rest
 	var knob_at: Vector2 = _stick.knob if _stick.held else _stick_rest
-	_disc(base_at, KNOB / 2.0 + _stick.reach, false)
-	_disc(knob_at, KNOB / 2.0, _stick.held)
-	_disc(_flap_rest, FLAP_DISC / 2.0, not _flap_fingers.is_empty())
-
-	var font: Font = Look.font()
-	var letters: Vector2 = font.get_string_size("FLAP", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 20)
-	var baseline: float = (font.get_ascent(20) - font.get_descent(20)) / 2.0
-	draw_string(font, _flap_rest + Vector2(-letters.x / 2.0, baseline), "FLAP",
-			HORIZONTAL_ALIGNMENT_LEFT, -1.0, 20, Color(1.0, 1.0, 1.0, 0.8))
+	_disc(base_at, KNOB / 2.0 + _stick.reach, STICK_COLOUR, false)
+	_disc(knob_at, KNOB / 2.0, STICK_COLOUR, _stick.held)
+	_disc(_flap_rest, FLAP_DISC / 2.0, FLAP_COLOUR, not _flap_fingers.is_empty())
 
 
-func _disc(at: Vector2, radius: float, lit: bool) -> void:
-	draw_circle(at, radius, Color(1.0, 1.0, 1.0, 0.38 if lit else 0.12))
-	draw_arc(at, radius, 0.0, TAU, 64, Color(1.0, 1.0, 1.0, 0.35), 1.0, true)
+# A disc of glass in a colour, as strong as the colour's own strength; lit
+# while a finger is on it.
+func _disc(at: Vector2, radius: float, colour: Color, lit: bool) -> void:
+	draw_circle(at, radius, Color(colour, colour.a * (0.58 if lit else 0.18)))
+	draw_arc(at, radius, 0.0, TAU, 64, Color(colour, colour.a * 0.54), 1.5, true)
