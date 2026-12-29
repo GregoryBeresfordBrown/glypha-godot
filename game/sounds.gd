@@ -24,9 +24,11 @@ const WALK := preload("res://assets/sounds/walk.wav")
 const WALL := preload("res://assets/sounds/wall.wav")
 
 const VOICES := 16
-# A bird that goes mad under a ledge flaps every step. Heard that often it is
-# a rattle, so the enemies' flaps are heard under four times a second.
-const ENEMY_FLAP_REST := 8
+# A bird that goes mad under a ledge flaps every step, and every flap is
+# heard, as it is seen: softly, one running into the next, and never two
+# quite alike, so that they do not add up to a rattle.
+const ENEMY_FLAP_VOLUME := 0.22
+const ENEMY_FLAP_PITCHES := Vector2(0.93, 1.07)
 # An egg that lands this fast (sixteenths of a pixel a step) knocks at full
 # volume, a slower one softer.
 const LOUD_EGG_SPEED := 128.0
@@ -34,7 +36,6 @@ const WALL_FADE := 0.2  # seconds the wall's grind takes to die away
 
 var _voices: Array[AudioStreamPlayer] = []
 var _next_voice: int = 0
-var _enemy_flap_rest: int = 0
 var _wall: AudioStreamPlayer = AudioStreamPlayer.new()
 var _wall_held: bool = false
 
@@ -56,8 +57,6 @@ func _ready() -> void:
 
 ## Plays what a step's events call for.
 func play_events(events: Array[Dictionary]) -> void:
-	if _enemy_flap_rest > 0:
-		_enemy_flap_rest -= 1
 	var enemy_flapped: bool = false
 	var egg_knock: float = 0.0
 
@@ -98,9 +97,8 @@ func play_events(events: Array[Dictionary]) -> void:
 					var speed: float = absf(float(event["speed"]))
 					egg_knock = maxf(egg_knock, minf(1.0, speed / LOUD_EGG_SPEED))
 
-	if enemy_flapped and _enemy_flap_rest == 0:
-		_play(FLAP2)
-		_enemy_flap_rest = ENEMY_FLAP_REST
+	if enemy_flapped:
+		_play(FLAP2, ENEMY_FLAP_VOLUME, randf_range(ENEMY_FLAP_PITCHES.x, ENEMY_FLAP_PITCHES.y))
 	if egg_knock > 0.0:
 		_play(EGG, egg_knock)
 
@@ -119,12 +117,25 @@ func hold_wall(held: bool) -> void:
 		fade.tween_callback(_wall.stop)
 
 
-func _play(sound: AudioStream, volume: float = 1.0) -> void:
-	var voice: AudioStreamPlayer = _voices[_next_voice]
-	_next_voice = (_next_voice + 1) % VOICES
+func _play(sound: AudioStream, volume: float = 1.0, pitch: float = 1.0) -> void:
+	var voice: AudioStreamPlayer = _a_voice()
 	voice.stream = sound
 	voice.volume_db = linear_to_db(volume)
+	voice.pitch_scale = pitch
 	voice.play()
+
+
+# A voice that is silent, so that many short sounds do not cut a long one
+# short. When every voice is busy, the one whose turn it is.
+func _a_voice() -> AudioStreamPlayer:
+	for i: int in VOICES:
+		var voice: AudioStreamPlayer = _voices[(_next_voice + i) % VOICES]
+		if not voice.playing:
+			_next_voice = (_next_voice + i + 1) % VOICES
+			return voice
+	var taken: AudioStreamPlayer = _voices[_next_voice]
+	_next_voice = (_next_voice + 1) % VOICES
+	return taken
 
 
 # A little room around every sound, and a limiter so that many at once stay
