@@ -1,0 +1,4 @@
+reference/build/
+.godot/
+*.import
+.DS_Store
