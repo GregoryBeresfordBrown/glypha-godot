@@ -8,7 +8,6 @@ const Look := preload("res://game/look.gd")
 
 const WHO := "Glypha III is by John Calhoun, Soft Dorothy Software.\n" \
 		+ "The rules come from his game by way of the C++ port by Kevin Wojniak.\n" \
-		+ "The footstep is a recording from VSCO 2 Community Edition by Versilian Studios.\n" \
 		+ "Built with Godot Engine."
 
 const GAME_COPYRIGHT := "Glypha III: Copyright (c) 2016 softdorothy\n" \

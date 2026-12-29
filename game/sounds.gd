@@ -20,7 +20,6 @@ const LIGHTNING := preload("res://assets/sounds/lightning.wav")
 const MUSIC := preload("res://assets/sounds/music.wav")
 const SPAWN := preload("res://assets/sounds/spawn.wav")
 const SPLASH := preload("res://assets/sounds/splash.wav")
-const WALK := preload("res://assets/sounds/walk.wav")
 const WALL := preload("res://assets/sounds/wall.wav")
 
 const VOICES := 16
@@ -29,8 +28,10 @@ const VOICES := 16
 # quite alike, so that they do not add up to a rattle.
 const ENEMY_FLAP_VOLUME := 0.22
 const ENEMY_FLAP_PITCHES := Vector2(0.93, 1.07)
-# The two feet do not sound alike: every other footstep is lower.
-const SECOND_FOOT_PITCH := 0.86
+# A footstep is a landing in small: the same sound, softer, and the two feet
+# do not sound alike.
+const FOOTSTEP_VOLUME := 0.5
+const FOOT_PITCHES := Vector2(1.08, 0.92)
 # An egg that lands this fast (sixteenths of a pixel a step) knocks at full
 # volume, a slower one softer.
 const LOUD_EGG_SPEED := 128.0
@@ -70,7 +71,7 @@ func play_events(events: Array[Dictionary]) -> void:
 			Rules.EV_GAME_OVER:
 				_play(MUSIC)
 			Rules.EV_PLAYER_STEP:
-				_play(WALK, 1.0, SECOND_FOOT_PITCH if _second_foot else 1.0)
+				_play(GRATE, FOOTSTEP_VOLUME, FOOT_PITCHES.y if _second_foot else FOOT_PITCHES.x)
 				_second_foot = not _second_foot
 			Rules.EV_PLAYER_SKID:
 				pass  # no sound yet: the skid tried so far was wrong
