@@ -91,10 +91,13 @@ func _touch_down(index: int, at: Vector2) -> void:
 	if keep_out.has_point(at):
 		return
 	if at.x < size.x / 2.0:
-		# A new touch takes the stick over, so a palm resting on the glass
-		# can't keep it from the thumb.
-		_thumb = index
-		_stick.down(at)
+		# A thumb that is steering keeps the stick: the heel of the hand
+		# coming down beside it can't take it. A touch that only rests there,
+		# steering nothing, gives the stick up to the next one, so a palm on
+		# the glass can't keep it from the thumb either.
+		if _thumb == -1 or _stick.direction() == 0:
+			_thumb = index
+			_stick.down(at)
 	else:
 		# Every touch that lands in the right half is one flap, on the disc or
 		# not. Two fingers can drum on it.
