@@ -2,6 +2,8 @@
 
 Glypha III rebuilt in Godot 4: the original's rules, number for number, with everything seen and heard made new.
 
+![A rider on a ledge and two masked birds in the hall](docs/hall.png)
+
 It plays. It has two looks, changed with the Look button: the original's pictures, and a look drawn anew: the hall at four times the size, and the rider, the beasts, the eye and the hand at eight times, in the original's poses. In it the lance has a point at both ends, since the rules let either end win, and the hand is a clawed hand of glowing rock that rises from the lava and drips. The sounds are the ones made for the C++ fork.
 
 ## Play
