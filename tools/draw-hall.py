@@ -86,6 +86,11 @@ DEFS = f"""
     <feComposite in="grained" in2="SourceGraphic" operator="in"/>
   </filter>
   <clipPath id="doorClip"><rect x="0" y="0" width="{WALL[2]}" height="{WALL[3]}"/></clipPath>
+  <filter id="soft06" x="-20" y="{LAVA_TOP - 6}" width="{W + 40}" height="30" filterUnits="userSpaceOnUse">
+    <feGaussianBlur stdDeviation="0.6"/></filter>
+  <linearGradient id="lavaHeat" x1="0" y1="1" x2="0" y2="0">
+    <stop offset="0" stop-color="#ffc85a" stop-opacity="0.6"/><stop offset="1" stop-color="#ff9a30" stop-opacity="0"/>
+  </linearGradient>
   <filter id="soft2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2"/></filter>
   <filter id="soft4" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter>
   <filter id="soft9" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>
@@ -110,8 +115,8 @@ DEFS = f"""
     <stop offset="1" stop-color="#7a5a1c"/>
   </linearGradient>
   <linearGradient id="lava" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#fff2a0"/><stop offset="0.18" stop-color="#ffb02e"/>
-    <stop offset="0.6" stop-color="#f0521a"/><stop offset="1" stop-color="#a81c0c"/>
+    <stop offset="0" stop-color="#ffe078"/><stop offset="0.2" stop-color="#ff9a24"/>
+    <stop offset="0.6" stop-color="#e4471a"/><stop offset="1" stop-color="#9c1a0c"/>
   </linearGradient>
   <linearGradient id="lavaLight" x1="0" y1="1" x2="0" y2="0">
     <stop offset="0" stop-color="#ff6a1c" stop-opacity="0.62"/>
@@ -411,11 +416,31 @@ def obelisk_shadow(left):
 # ---- Lava ----
 
 def lava_strip():
-    """The lava's surface, the whole width of the screen. Its waves repeat every
-    16, so the game can slide it sideways for ever."""
-    waves = "".join("q4,-2.6 8,0 t8,0 " for _ in range(W // 16))
-    return (f'<path d="M0,{LAVA_TOP + 1.5} {waves} V{H + 2} H0 Z" fill="url(#lava)"/>'
-            f'<path d="M0,{LAVA_TOP + 1.5} {waves}" fill="none" stroke="#fffbd0" stroke-width="1" opacity="0.9"/>')
+    """The lava's surface, the whole width of the screen: flat and thick, with a
+    bright rim, hot streaks under it and darker crust adrift lower down. What
+    lies near an end is drawn again at the other, so the game can slide the
+    picture sideways for ever. The bubbles are the game's."""
+    rng = random.Random(9)
+    out = [f'<rect x="0" y="{LAVA_TOP}" width="{W}" height="{H - LAVA_TOP + 2}" fill="url(#lava)"/>']
+
+    def adrift(cx, cy, rx, ry, colour, opacity):
+        for x in (cx - W, cx, cx + W):
+            if -rx < x < W + rx:
+                out.append(f'<ellipse cx="{x:.1f}" cy="{cy:.1f}" rx="{rx:.1f}" ry="{ry:.1f}" fill="{colour}" '
+                           f'opacity="{opacity:.2f}"/>')
+
+    out.append('<g filter="url(#soft06)">')
+    for _ in range(36):
+        adrift(rng.uniform(0, W), rng.uniform(454.5, 459.5), rng.uniform(5, 17), rng.uniform(0.9, 2.1),
+               "#6e1206", rng.uniform(0.3, 0.6))
+    for _ in range(20):
+        adrift(rng.uniform(0, W), rng.uniform(451.6, 453.4), rng.uniform(4, 12), rng.uniform(0.45, 0.9),
+               "#fff3b0", rng.uniform(0.3, 0.65))
+    out.append("</g>")
+    # The rim, and the heat just above it.
+    out.append(f'<rect x="0" y="{LAVA_TOP - 3}" width="{W}" height="3" fill="url(#lavaHeat)"/>')
+    out.append(f'<rect x="0" y="{LAVA_TOP}" width="{W}" height="1.1" fill="#fff6c0"/>')
+    return "".join(out)
 
 
 def lava():

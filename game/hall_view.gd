@@ -27,8 +27,20 @@ const OBELISKS_AT := Rect2(150.0, 240.0, 340.0, 220.0)
 const LAVA_AT := Rect2(0.0, 446.0, 640.0, 14.0)
 # The lava lies left and right of the plate, which stands in it.
 const LAVA_SIDES: Array[Vector2] = [Vector2(0.0, 214.0), Vector2(425.0, 640.0)]
-const LAVA_WAVE := 16.0  # the lava's picture repeats every so many pixels
-const LAVA_DRIFT := 5.0  # pixels a second
+const LAVA_REPEAT := 640.0  # the lava's picture repeats every so many pixels
+const LAVA_DRIFT := 3.0  # pixels a second: it is thick
+const LAVA_SURFACE := 450.6
+# The lava lies flat. Now and then a bubble swells on it and pops, or sinks back.
+const BUBBLE_EVERY := Vector2(0.4, 1.8)  # seconds from one to the next, least and most
+const BUBBLE_SIZE := Vector2(2.2, 5.5)  # how wide across half of it gets
+const BUBBLE_SWELL := Vector2(0.5, 1.1)  # seconds it takes
+# Where the hand lurks the lava simmers all the time, so that the place can be told.
+const SIMMER := Vector2(54.0, 138.0)
+const SIMMER_EVERY := Vector2(0.1, 0.45)
+const SIMMER_SIZE := Vector2(1.0, 2.4)
+const SIMMER_SWELL := Vector2(0.25, 0.5)
+const DROP_FALL := 170.0  # how fast what a bubble throws up comes down again
+const OBELISK_FEET: Array[float] = [171.5, 467.5]  # no bubbles under these
 
 # The flames: where their feet are, and the picture's box around its flame.
 const FLAME_FEET: Array[Vector2] = [Vector2(95.0, 341.0), Vector2(543.0, 341.0)]
@@ -41,7 +53,22 @@ const LEVEL_END := 405.0
 const NUMBERS_LINE := 452.6
 const NUMBERS_SIZE := 10
 
+# A bubble on the lava.
+class Bubble:
+	var at: float = 0.0  # where along the lava
+	var born: float = 0.0
+	var swell: float = 0.0  # seconds it grows
+	var size: float = 0.0
+	var pops: bool = false  # or sinks back
+	var drops: PackedVector2Array = PackedVector2Array()  # how what it throws up sets off
+
+
 var _time: float = 0.0  # seconds, for what moves by itself
+var _bubbles: Array[Bubble] = []
+var _next_bubble: float = 0.0
+var _next_simmer: float = 0.0
+# The bubbles' own chance. Never the rules': theirs is part of the game.
+var _chance: RandomNumberGenerator = RandomNumberGenerator.new()
 var _flames: Node2D = null
 var _sprites: Node2D = null
 var _front: Node2D = null
@@ -63,6 +90,13 @@ func _init() -> void:
 func _process(delta: float) -> void:
 	# The flames and the lava move by themselves, smoothly, between the steps.
 	_time += delta
+	if _time >= _next_bubble:
+		_bubbles.append(_new_bubble(BUBBLE_SIZE, BUBBLE_SWELL, _somewhere_on_the_lava(), 0.65))
+		_next_bubble = _time + _chance.randf_range(BUBBLE_EVERY.x, BUBBLE_EVERY.y)
+	if _time >= _next_simmer:
+		_bubbles.append(_new_bubble(SIMMER_SIZE, SIMMER_SWELL, _chance.randf_range(SIMMER.x, SIMMER.y), 0.8))
+		_next_simmer = _time + _chance.randf_range(SIMMER_EVERY.x, SIMMER_EVERY.y)
+	_bubbles = _bubbles.filter(func(bubble: Bubble) -> bool: return _time - bubble.born < bubble.swell + 0.7)
 	_flames.queue_redraw()
 	_lava.queue_redraw()
 
@@ -120,14 +154,81 @@ func _draw_front(on: Node2D) -> void:
 	on.draw_texture_rect(OBELISKS_LIT if lit else OBELISKS, OBELISKS_AT, false)
 
 
-# The lava drifts sideways, over the feet of everything.
+# The lava drifts sideways, thick and flat, over the feet of everything.
 func _draw_lava(on: Node2D) -> void:
 	var fine: float = LAVA.get_width() / LAVA_AT.size.x
-	var drift: float = fmod(_time * LAVA_DRIFT, LAVA_WAVE)
+	var drift: float = fmod(_time * LAVA_DRIFT, LAVA_REPEAT)
 	for side: Vector2 in LAVA_SIDES:
 		on.draw_texture_rect_region(LAVA,
 				Rect2(side.x, LAVA_AT.position.y, side.y - side.x, LAVA_AT.size.y),
 				Rect2((side.x + drift) * fine, 0.0, (side.y - side.x) * fine, LAVA.get_height()))
+	for bubble: Bubble in _bubbles:
+		_draw_bubble(on, bubble)
+
+
+func _new_bubble(sizes: Vector2, swells: Vector2, at: float, pops: float) -> Bubble:
+	var bubble: Bubble = Bubble.new()
+	bubble.at = at
+	bubble.born = _time
+	bubble.size = _chance.randf_range(sizes.x, sizes.y)
+	bubble.swell = _chance.randf_range(swells.x, swells.y)
+	bubble.pops = _chance.randf() < pops
+	# A bigger bubble throws more, and further.
+	for i: int in 2 + int(bubble.size):
+		bubble.drops.append(Vector2(_chance.randf_range(-5.0, 5.0), _chance.randf_range(7.0, 11.0)) * bubble.size)
+	return bubble
+
+
+# A place on the lava: left or right of the plate, and not under an obelisk.
+func _somewhere_on_the_lava() -> float:
+	for attempt: int in 8:
+		var side: Vector2 = LAVA_SIDES[_chance.randi_range(0, LAVA_SIDES.size() - 1)]
+		var at: float = _chance.randf_range(side.x + 6.0, side.y - 6.0)
+		var clear: bool = true
+		for foot: float in OBELISK_FEET:
+			if absf(at - foot) < 16.0:
+				clear = false
+		if clear:
+			return at
+	return 30.0
+
+
+func _draw_bubble(on: Node2D, bubble: Bubble) -> void:
+	var age: float = _time - bubble.born
+	if age < bubble.swell:
+		# It swells fast, then slower, and glows more the fuller it is.
+		var grown: float = age / bubble.swell
+		_draw_dome(on, bubble.at, bubble.size * (1.0 - (1.0 - grown) * (1.0 - grown)), grown)
+		return
+	var after: float = age - bubble.swell
+	if not bubble.pops:
+		# A gloop: it sinks back.
+		_draw_dome(on, bubble.at, bubble.size * maxf(0.0, 1.0 - after / 0.45), 1.0)
+		return
+	# A pop: what it throws up, and the ring it leaves on the surface.
+	var fading: float = maxf(0.0, 1.0 - after / 0.6)
+	for drop: Vector2 in bubble.drops:
+		var up: float = drop.y * after - 0.5 * DROP_FALL * after * after
+		if up > 0.0:
+			on.draw_circle(Vector2(bubble.at + drop.x * after, LAVA_SURFACE - up), 0.35 + bubble.size * 0.16,
+					Color(1.0, 0.86, 0.42, fading), true, -1.0, true)
+	var ring: float = bubble.size * (1.0 + after * 3.5)
+	on.draw_line(Vector2(bubble.at - ring, LAVA_SURFACE), Vector2(bubble.at + ring, LAVA_SURFACE),
+			Color(1.0, 0.97, 0.78, maxf(0.0, 0.9 - after * 2.4)), 0.9, true)
+
+
+# Half a bubble standing on the lava, `wide` across half of it.
+func _draw_dome(on: Node2D, at: float, wide: float, glow: float) -> void:
+	if wide < 0.4:
+		return
+	var outline: PackedVector2Array = PackedVector2Array()
+	for i: int in 13:
+		var turn: float = PI + PI * i / 12.0
+		outline.append(Vector2(at + cos(turn) * wide, LAVA_SURFACE + sin(turn) * wide * 0.8))
+	on.draw_colored_polygon(outline, Color(1.0, 0.5, 0.12).lerp(Color(1.0, 0.86, 0.45), glow))
+	on.draw_polyline(outline, Color(1.0, 0.98, 0.82, 0.95), 0.6, true)
+	on.draw_circle(Vector2(at - wide * 0.35, LAVA_SURFACE - wide * 0.45), wide * 0.16,
+			Color(1.0, 1.0, 0.95, 0.85), true, -1.0, true)
 
 
 # The numbers on the plate, and the lightning over everything.
