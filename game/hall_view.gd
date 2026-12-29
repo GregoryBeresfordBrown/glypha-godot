@@ -1,11 +1,10 @@
 extends "res://game/view.gd"
-## The game in a hall drawn anew, four times as fine as the original's
-## (tools/draw-hall.py draws it). The layout is the original's to the pixel.
-##
-## What moves is still drawn with the original's pictures: the birds, the
-## eggs, the hand and the eye.
+## The game drawn anew: a hall four times as fine as the original's
+## (tools/draw-hall.py draws it) and in it the rider, the beasts, the eye and
+## the hand eight times as fine (tools/draw-sprites.py). The layout and every
+## pose are the original's to the pixel.
 
-const Sprites := preload("res://game/classic_sprites.gd")
+const Sprites := preload("res://game/hall_sprites.gd")
 const ScoreBoard := preload("res://game/score_board.gd")
 const Look := preload("res://game/look.gd")
 
@@ -79,8 +78,7 @@ var _top: Node2D = null
 func _init() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_flames = add_layer(_draw_flames, CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS)
-	# The original's pictures are made of few pixels. Keep them square.
-	_sprites = add_layer(_draw_sprites, CanvasItem.TEXTURE_FILTER_NEAREST)
+	_sprites = add_layer(_draw_sprites, CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS)
 	_front = add_layer(_draw_front, CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS)
 	_lava = add_layer(_draw_lava, CanvasItem.TEXTURE_FILTER_LINEAR)
 	_lava.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
@@ -136,7 +134,7 @@ func _draw_flames(on: Node2D) -> void:
 
 func _draw_sprites(on: Node2D) -> void:
 	if playing():
-		Sprites.draw(on, rules)
+		Sprites.draw(on, rules, _time)
 
 
 # What lies over the birds: the scores with what still stands of the wall, and

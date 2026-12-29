@@ -2,7 +2,7 @@
 
 Glypha III rebuilt in Godot 4: the original's rules, number for number, with everything seen and heard made new.
 
-It plays. It has two looks, changed with the Look button: the original's pictures, and a hall drawn anew at four times the size (the birds in it are still the original's). The sounds are the ones made for the C++ fork.
+It plays. It has two looks, changed with the Look button: the original's pictures, and a look drawn anew: the hall at four times the size, and the rider, the beasts, the eye and the hand at eight times, in the original's poses. In it the lance has a point at both ends, since the rules let either end win, and the hand is a hand of lava. The sounds are the ones made for the C++ fork.
 
 ## Play
 
@@ -25,7 +25,7 @@ It reads the signing team and bundle identifier from `local.env` (see the script
 - `tests/traces/`: 36 games recorded that way, 204,376 steps.
 - `tests/run_traces.gd`: replays those games through `core/rules.gd` and compares every step.
 - `tests/shots.gd`: plays a game by script in the real window and saves pictures of it.
-- `tools/draw-hall.py`: draws the new hall's pictures (`assets/hall/`). They are drawn by this script and nothing else, so change the script and run it again.
+- `tools/draw-hall.py` and `tools/draw-sprites.py`: draw the new look's pictures (`assets/hall/`): the hall, and everything that moves. They are drawn by these scripts and nothing else, so change a script and run it again.
 
 ## Test
 
