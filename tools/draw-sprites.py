@@ -517,19 +517,17 @@ def eye(open_part):
     return "".join(out)
 
 
-LAVA_LINE = "#6a1608"
-LAVA_FLESH = "#ff9a2c"
-LAVA_HOT = "#ffe88c"
+# The hand: rock that the lava has grown a crust on, cracked, the fire showing
+# through, with claws that are still white hot.
+CRUST_LINE = "#0c0504"
+CRUST = ("#4a241b", "#1c0c0a")
+EMBER = "#ff5a10"
+EMBER_CORE = "#ffe07a"
+MOLTEN = ("#ffc14a", "#ff6a10")
 
 
-def lava_finger(a, b, wide=3.5):
-    hot_from = (a[0] + (b[0] - a[0]) * 0.25 - 0.4, a[1] + (b[1] - a[1]) * 0.25 - 0.4)
-    hot_to = (a[0] + (b[0] - a[0]) * 0.9 - 0.3, a[1] + (b[1] - a[1]) * 0.9 - 0.3)
-    return limb([a, b], wide, LAVA_FLESH, LAVA_LINE, 0.7) + stroke([hot_from, hot_to], LAVA_HOT, wide * 0.36)
-
-
-def lava_arm(spine, half_widths):
-    """The outline of an arm round a line down its middle, as wide as told at each point."""
+def taper(spine, half_widths):
+    """The outline of something long round a line down its middle, as wide as told at each point."""
     left, right = [], []
     for i, (x, y) in enumerate(spine):
         ax, ay = spine[max(i - 1, 0)]
@@ -541,35 +539,76 @@ def lava_arm(spine, half_widths):
     return left + right[::-1]
 
 
+def crack(points, wide=1.0):
+    """A crack in the crust with the fire in it."""
+    d = "M" + " L".join(f"{x:.2f} {y:.2f}" for x, y in points)
+    return (f'<path d="{d}" fill="none" stroke="{EMBER}" stroke-width="{wide * 1.3:.2f}" stroke-linejoin="round" '
+            f'stroke-linecap="round"/>'
+            f'<path d="{d}" fill="none" stroke="{EMBER_CORE}" stroke-width="{wide * 0.5:.2f}" stroke-linejoin="round" '
+            f'stroke-linecap="round"/>')
+
+
+def clawed_finger(base, knuckle, tip, wide=3.6):
+    """A bony finger of two joints that ends in a claw."""
+    spine = [base, knuckle, tip]
+    outline = taper(spine, [wide / 2.0, wide * 0.4, 0.05])
+    outline[2] = (*outline[2], 1)  # the point of the claw
+    outline[3] = (*outline[3], 1)
+    out = [shape(outline, grad(*CRUST), CRUST_LINE, 0.7)]
+    # The claw itself, white hot, over the last part of the finger.
+    from_x = knuckle[0] + (tip[0] - knuckle[0]) * 0.42
+    from_y = knuckle[1] + (tip[1] - knuckle[1]) * 0.42
+    claw = taper([(from_x, from_y), tip], [wide * 0.27, 0.05])
+    claw[1] = (*claw[1], 1)
+    claw[2] = (*claw[2], 1)
+    out.append(shape(claw, grad("#fff6c8", "#ffa020"), "#7a1c08", 0.4))
+    # The fire in the knuckle.
+    out.append(dot(knuckle[0], knuckle[1], wide * 0.3, EMBER) + dot(knuckle[0], knuckle[1], wide * 0.14, EMBER_CORE))
+    return "".join(out)
+
+
+def hanging_drop(x, y, long, wide=1.0):
+    """Lava about to let go: a neck and a bead, hanging from x,y."""
+    return shape([(x - wide * 0.45, y, 1), (x + wide * 0.45, y, 1), (x + wide * 0.3, y + long * 0.5),
+                  (x + wide, y + long * 0.82), (x, y + long), (x - wide, y + long * 0.82),
+                  (x - wide * 0.3, y + long * 0.5)], grad(*MOLTEN), "#7a1c08", 0.45)
+
+
 def hand(shut):
-    """A hand of lava reaching up to the left out of the lava, open or shut."""
-    rng = random.Random(3)
+    """A clawed hand of cracked, glowing rock reaching up to the left out of the lava, open or shut."""
     out = []
-    spine = [(22.0, 22.0), (32.0, 32.0), (43.0, 46.0), (51.0, 64.0)]
-    out.append(f'<path d="{smooth(lava_arm(spine, [4.6, 5.4, 6.4, 7.4]))}" fill="url(#lavaflesh)" '
-               f'stroke="{LAVA_LINE}" stroke-width="0.9"/>')
-    out.append(stroke([(23.0, 20.6), (32.0, 29.6), (41.0, 41.0)], LAVA_HOT, 2.2, 'opacity="0.8"'))
-    # Crust adrift on the arm, darker the further from the hand.
-    for _ in range(8):
-        along = rng.uniform(0.2, 1.0)
-        x, y = 24.0 + along * 23.0 + rng.uniform(-1.5, 3.5), 25.0 + along * 30.0 + rng.uniform(-1.0, 3.0)
-        out.append(oval(x, y, rng.uniform(1.0, 2.2), rng.uniform(0.6, 1.2), "#7a1c08",
-                        more=f'opacity="{0.25 + along * 0.4:.2f}" transform="rotate(52 {x:.1f} {y:.1f})"'))
-    palm = oval(16.0, 16.0, 9.4, 8.4, "url(#lavaflesh)", LAVA_LINE, 0.9, 'transform="rotate(-40 16 16)"')
+    # Lava that hangs from it, about to fall (game/hall_view.gd lets drops fall from the same places).
+    out.append(hanging_drop(12.8, 23.6, 5.2, 0.9) + hanging_drop(21.8, 26.8, 6.0, 1.1)
+               + hanging_drop(26.6, 32.4, 4.2, 0.8) + hanging_drop(32.6, 40.4, 6.6, 1.25))
+    # Spines along the outside of the arm.
+    for spine in ([(26.6, 24.2), (31.4, 21.2, 1), (30.2, 27.4)], [(33.8, 31.0), (39.6, 29.2, 1), (37.2, 34.8)],
+                  [(40.6, 39.4), (46.8, 38.6, 1), (43.6, 43.6)]):
+        out.append(shape(spine, grad(*CRUST), CRUST_LINE, 0.7))
+    # The arm: crust at the wrist, still molten where it leaves the lava.
+    arm = taper([(21.6, 21.6), (31.5, 32.0), (42.5, 46.0), (50.5, 64.0)], [3.9, 4.7, 5.9, 7.2])
+    out.append(f'<path d="{smooth(arm)}" fill="url(#lavaarm)" stroke="{CRUST_LINE}" stroke-width="0.9"/>')
+    out.append(crack([(22.6, 23.6), (26.6, 26.0), (27.8, 30.2), (32.4, 32.6), (33.6, 37.6), (38.6, 40.4),
+                      (40.6, 46.4), (45.2, 50.4), (46.6, 56.0)], 1.1))
+    out.append(crack([(27.8, 30.2), (24.8, 32.4)], 0.8) + crack([(33.6, 37.6), (37.6, 35.8)], 0.8)
+               + crack([(38.6, 40.4), (36.2, 44.6)], 0.8) + crack([(45.2, 50.4), (49.6, 49.2)], 0.8))
+    palm = (f'<path d="{smooth([(24.6, 17.6), (21.6, 11.4), (16.6, 9.0), (11.0, 10.8), (7.8, 15.6), (9.4, 21.2), (14.6, 25.6), (20.6, 26.4)])}" '
+            f'fill="{grad(*CRUST)}" stroke="{CRUST_LINE}" stroke-width="0.9"/>')
+    # The fire at the heart of the hand, and the cracks that run out of it.
+    heart = (oval(15.6, 17.4, 4.4, 3.6, "url(#ember)", more='transform="rotate(-40 15.6 17.4)"')
+             + crack([(15.6, 17.4), (12.4, 14.6), (11.6, 12.0)], 0.8) + crack([(15.6, 17.4), (18.6, 14.2), (19.0, 11.6)], 0.8)
+             + crack([(15.6, 17.4), (12.0, 19.6), (10.6, 22.0)], 0.8) + crack([(15.6, 17.4), (19.4, 20.6), (20.6, 24.6)], 0.8))
     if shut:
-        out.append(palm)
-        for x, y in ((19.4, 7.6), (13.0, 7.8), (8.0, 11.6), (6.2, 17.4)):
-            out.append(dot(x, y, 3.7, LAVA_FLESH, LAVA_LINE, 0.8) + dot(x - 0.7, y - 0.8, 1.5, LAVA_HOT))
-        out.append(lava_finger((24.0, 11.6), (13.4, 17.6), 4.2))
+        out.append(palm + heart)
+        for base, knuckle, tip in (((10.0, 20.8), (4.6, 18.0), (10.2, 15.0)), ((9.0, 15.8), (5.0, 10.4), (11.6, 10.6)),
+                                   ((11.8, 11.6), (10.0, 5.2), (15.6, 8.6)), ((16.6, 9.8), (17.6, 3.8), (20.6, 9.4)),
+                                   ((23.4, 13.2), (21.4, 20.0), (14.4, 19.2))):
+            out.append(clawed_finger(base, knuckle, tip, 3.8))
     else:
-        for a, b in (((8.6, 19.2), (2.4, 17.8)), ((8.4, 13.6), (2.6, 8.6)), ((11.6, 9.6), (7.4, 2.6)),
-                     ((16.4, 8.0), (15.4, 2.2)), ((23.6, 11.6), (28.0, 5.8))):
-            out.append(lava_finger(a, b, 4.1))
-        out.append(palm)
-        out.append(oval(14.6, 14.2, 4.6, 3.4, LAVA_HOT, more='opacity="0.75" transform="rotate(-40 14.6 14.2)"'))
-    # Drops let go of the arm.
-    for x, y, r in ((23.0, 40.0, 1.3), (31.5, 53.0, 1.0), (19.6, 46.5, 0.8)):
-        out.append(dot(x, y, r, LAVA_FLESH, LAVA_LINE, 0.5))
+        for base, knuckle, tip in (((9.4, 19.0), (3.8, 19.2), (0.8, 14.4)), ((8.8, 14.0), (3.6, 10.8), (2.2, 5.0)),
+                                   ((11.8, 10.6), (8.2, 5.4), (9.2, 0.6)), ((16.4, 9.4), (15.6, 4.2), (18.6, 0.6)),
+                                   ((22.6, 12.6), (27.0, 8.6), (26.6, 3.2))):
+            out.append(clawed_finger(base, knuckle, tip))
+        out.append(palm + heart)
     return "".join(out)
 
 
@@ -641,9 +680,14 @@ FILTERS = halo("eyeglow", "#6f8cff", 0.8, 1.3) + halo("heat", "#ff8a1e", 0.8, 1.
 <radialGradient id="iris" cx="0.5" cy="0.5" r="0.5">
   <stop offset="0.3" stop-color="#ff5a3a"/><stop offset="1" stop-color="#9c0d10"/>
 </radialGradient>
-<linearGradient id="lavaflesh" x1="0" y1="0" x2="1" y2="1">
-  <stop offset="0" stop-color="#ffd768"/><stop offset="0.45" stop-color="#ff8a22"/><stop offset="1" stop-color="#c8300c"/>
+<linearGradient id="lavaarm" gradientUnits="userSpaceOnUse" x1="21" y1="21" x2="50" y2="62">
+  <stop offset="0" stop-color="#3d1d16"/><stop offset="0.42" stop-color="#541a0d"/>
+  <stop offset="0.74" stop-color="#c9400e"/><stop offset="1" stop-color="#ff9a2a"/>
 </linearGradient>
+<radialGradient id="ember" cx="0.5" cy="0.5" r="0.5">
+  <stop offset="0" stop-color="#fff0a0"/><stop offset="0.45" stop-color="#ff8a1e"/>
+  <stop offset="1" stop-color="#b8300a" stop-opacity="0"/>
+</radialGradient>
 '''
 
 

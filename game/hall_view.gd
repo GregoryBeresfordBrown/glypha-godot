@@ -42,6 +42,12 @@ const SIMMER_EVERY := Vector2(0.1, 0.45)
 const SIMMER_SIZE := Vector2(1.0, 2.4)
 const SIMMER_SWELL := Vector2(0.25, 0.5)
 const DROP_FALL := 170.0  # how fast what a bubble throws up comes down again
+# The hand drips while it is out: from where lava hangs on its picture
+# (tools/draw-sprites.py), as places in the hand's own box.
+const DRIP_FROM: Array[Vector2] = [Vector2(12.8, 28.8), Vector2(21.8, 32.8), Vector2(26.6, 36.6),
+		Vector2(32.6, 47.0)]
+const DRIP_EVERY := Vector2(0.07, 0.28)  # seconds from one drop to the next, least and most
+const DRIP_FALL := 420.0  # how fast a drop gains speed
 const OBELISK_FEET: Array[float] = [171.5, 467.5]  # no bubbles under these
 
 # The flames: where their feet are, and the picture's box around its flame.
@@ -69,6 +75,8 @@ var _time: float = 0.0  # seconds, for what moves by itself
 var _bubbles: Array[Bubble] = []
 var _next_bubble: float = 0.0
 var _next_simmer: float = 0.0
+var _drips: Array[Vector3] = []  # each: where it is (x, y) and how fast it falls (z)
+var _next_drip: float = 0.0
 # The bubbles' own chance. Never the rules': theirs is part of the game.
 var _chance: RandomNumberGenerator = RandomNumberGenerator.new()
 var _flames: Node2D = null
@@ -93,6 +101,7 @@ func _process(delta: float) -> void:
 	# and the figures glide from where a step left them to where the next did.
 	_time += delta
 	glide.follow_the_clock()
+	_drip(delta)
 	_sprites.queue_redraw()
 	if _time >= _next_bubble:
 		_bubbles.append(_new_bubble(BUBBLE_SIZE, BUBBLE_SWELL, _somewhere_on_the_lava(), 0.65))
@@ -140,7 +149,38 @@ func _draw_flames(on: Node2D) -> void:
 
 func _draw_sprites(on: Node2D) -> void:
 	if playing():
+		for drip: Vector3 in _drips:
+			_draw_drip(on, drip)
 		Sprites.draw(on, rules, glide, _time)
+
+
+# Lets lava drip off the hand while it is out, and fall into the lava below.
+func _drip(delta: float) -> void:
+	var out: bool = playing() and (rules.hand.mode == Rules.OUT_GRABETH or rules.hand.mode == Rules.CLUTCHING)
+	if out and _time >= _next_drip:
+		var from: Vector2 = glide.box(&"hand", rules.hand.dest).position \
+				+ DRIP_FROM[_chance.randi_range(0, DRIP_FROM.size() - 1)]
+		if from.y < LAVA_SURFACE:
+			_drips.append(Vector3(from.x, from.y, 0.0))
+		_next_drip = _time + _chance.randf_range(DRIP_EVERY.x, DRIP_EVERY.y)
+	for i: int in _drips.size():
+		var drip: Vector3 = _drips[i]
+		drip.z += DRIP_FALL * delta
+		drip.y += drip.z * delta
+		_drips[i] = drip
+	_drips = _drips.filter(func(drip: Vector3) -> bool: return drip.y < LAVA_SURFACE)
+
+
+# A bead of lava with a tail that grows the faster it falls.
+func _draw_drip(on: Node2D, drip: Vector3) -> void:
+	var tail: float = 2.2 + drip.z * 0.02
+	var dark: Color = Color(0.48, 0.11, 0.03)
+	on.draw_colored_polygon([Vector2(drip.x - 1.15, drip.y), Vector2(drip.x, drip.y - tail - 0.6),
+			Vector2(drip.x + 1.15, drip.y)], dark)
+	on.draw_circle(Vector2(drip.x, drip.y), 1.3, dark, true, -1.0, true)
+	on.draw_colored_polygon([Vector2(drip.x - 0.75, drip.y), Vector2(drip.x, drip.y - tail),
+			Vector2(drip.x + 0.75, drip.y)], Color(1.0, 0.6, 0.14))
+	on.draw_circle(Vector2(drip.x, drip.y), 0.9, Color(1.0, 0.74, 0.26), true, -1.0, true)
 
 
 # What lies over the birds: the scores with what still stands of the wall, and

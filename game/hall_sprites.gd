@@ -1,7 +1,8 @@
 extends RefCounted
 ## Everything that moves, drawn with the pictures of the new look
 ## (tools/draw-sprites.py draws them): the rider on the bird, the beasts and
-## their eggs, the eye, and the hand, which here is a hand of lava.
+## their eggs, the eye, and the hand, which here is a clawed hand of rock
+## with the fire still in it, risen from the lava.
 ##
 ## Each picture is the original's pose in the original's box, so what is seen
 ## is what the rules play with. Which picture is shown when is the original's
@@ -29,7 +30,7 @@ const MARGIN := 4.0
 
 const SCREEN_WIDE := 640.0
 const LAVA_SURFACE := 451.0
-const LAVA_DARK := Color(0.42, 0.09, 0.03)
+const LAVA_DARK := Color(0.05, 0.02, 0.015)
 
 
 static func draw(on: CanvasItem, rules: Rules, glide: Glide, time: float) -> void:
@@ -76,11 +77,12 @@ static func _draw_hand(on: CanvasItem, rules: Rules, glide: Glide) -> void:
 		var right: float = box.position.x + 55.0
 		var outline: PackedVector2Array = [Vector2(left, from), Vector2(right, from),
 				Vector2(right + lean + 3.0, LAVA_SURFACE), Vector2(left + lean - 3.0, LAVA_SURFACE)]
-		var hot: Color = Color(1.0, 0.52, 0.12)
-		var hotter: Color = Color(1.0, 0.66, 0.2)
-		on.draw_polygon(outline, [hot, Color(0.82, 0.22, 0.05), Color(0.9, 0.3, 0.06), hotter])
-		on.draw_line(outline[0], outline[3], LAVA_DARK, 0.9, true)
-		on.draw_line(outline[1], outline[2], LAVA_DARK, 0.9, true)
+		# The colour the arm's picture has at its lower end, then hotter down to the lava.
+		var arm: Color = Color(0.89, 0.43, 0.11)
+		var lava: Color = Color(1.0, 0.62, 0.17)
+		on.draw_polygon(outline, [arm, arm, lava, lava])
+		on.draw_line(outline[0], outline[3], LAVA_DARK, 1.0, true)
+		on.draw_line(outline[1], outline[2], LAVA_DARK, 1.0, true)
 	_frame(on, HAND, Vector2(56.0, 57.0), 1 if rules.hand.mode == Rules.CLUTCHING else 0, box)
 
 
