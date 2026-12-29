@@ -400,15 +400,22 @@ def carved_eye():
     """The eye over the wall, cut into the stone: the Eye that hunts comes out
     of it, so it has the Eye's own lines, in the place where the Eye appears."""
     sprites = figures()
-    almond, curl, drop = sprites.eye_lines(1.0)
+    lids = sprites.lid_path(1.0)
 
     def cut(colour):
-        return (f'<path d="{almond}" fill="none" stroke="{colour}" stroke-width="2.3" stroke-linejoin="round"/>'
-                + sprites.stroke(curl, colour, 2.3)
-                + sprites.dot(*drop, colour)
-                + sprites.dot(*sprites.EYE_MIDDLE, 3.6, colour))
+        out = [f'<path d="{lids}" fill="none" stroke="{colour}" stroke-width="2.3" stroke-linejoin="round"/>',
+               sprites.dot(*sprites.EYE_MIDDLE, 3.6, colour), '<g clip-path="url(#underTheEye)">']
+        for line in sprites.SNAKES:
+            along = sprites.curve_points(line)
+            d = "M" + " L".join(f"{x:.2f} {y:.2f}" for x, y in along)
+            out.append(f'<path d="{d}" fill="none" stroke="{colour}" stroke-width="2.0" stroke-linecap="round" '
+                       f'stroke-linejoin="round"/>')
+            out.append(sprites.dot(*along[-1], 1.8, colour))
+        return "".join(out) + "</g>"
 
-    return (f'<g transform="translate({EYE_HOME[0]},{EYE_HOME[1]})">'
+    # The snakes hang from behind the eye: they are cut only where the eye is not.
+    return (f'<clipPath id="underTheEye"><path clip-rule="evenodd" d="M-8 -8 H56 V40 H-8 Z {lids}"/></clipPath>'
+            f'<g transform="translate({EYE_HOME[0]},{EYE_HOME[1]})">'
             f'<g transform="translate(0.45,0.55)" opacity="0.2">{cut("#ffffff")}</g>'
             f'<g opacity="0.5">{cut("#0a0b10")}</g></g>')
 

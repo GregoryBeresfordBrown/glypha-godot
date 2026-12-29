@@ -1,15 +1,15 @@
 extends RefCounted
-## Everything that moves, drawn with the pictures of the new look
-## (tools/draw-sprites.py draws them): the rider on the bird, the beasts and
-## their eggs, the eye, and the hand, which here is a clawed hand of rock
-## with the fire still in it, risen from the lava.
+## What moves, drawn with its pictures (tools/draw-sprites.py draws them):
+## the rider on the bird, the beasts and their eggs, and the hand, which here
+## is a clawed hand of rock with the fire still in it, risen from the lava.
+## (The eye is in hall_eye.gd.)
 ##
 ## Each picture is the original's pose in the original's box, so what is seen
 ## is what the rules play with. Which picture is shown when is the original's
-## (the draw functions of GLGame.cpp), with four liberties: a rider who has
-## not moved yet glows softly and does not flicker, the hand trails lava, the
-## eye is seen coming in the eye cut into the wall, and everything is drawn
-## on its way from the step before to the last one (glide.gd).
+## (the draw functions of GLGame.cpp), with three liberties: a rider who has
+## not moved yet glows softly and does not flicker, the hand trails lava, and
+## everything is drawn on its way from the step before to the last one
+## (glide.gd).
 
 const Rules := preload("res://core/rules.gd")
 const Rect := preload("res://core/rect.gd")
@@ -20,7 +20,6 @@ const PLAYER_IDLE := preload("res://assets/hall/player_idle.png")
 const ENEMY_WALK := preload("res://assets/hall/enemy_walk.png")
 const ENEMY_FLY := preload("res://assets/hall/enemy_fly.png")
 const EGG := preload("res://assets/hall/egg.png")
-const EYE := preload("res://assets/hall/eye.png")
 const HAND := preload("res://assets/hall/hand.png")
 const HAND_ARM := preload("res://assets/hall/hand_arm.png")
 
@@ -33,15 +32,10 @@ const SCREEN_WIDE := 640.0
 # The rest of the hand's arm, below what the hand's own picture shows: where
 # it lies in the hand's box (ARM_REST in tools/draw-sprites.py).
 const ARM_REST := Rect2(30.0, 44.0, 60.0, 80.0)
-# The eye comes out of the eye cut into the wall, which has its lines and is
-# where the rules make it appear. For this many steps before it does, it can
-# be seen coming there, shut.
-const EYE_WAKES := 90
 
 
 static func draw(on: CanvasItem, rules: Rules, glide: Glide, time: float) -> void:
 	_draw_hand(on, rules, glide)
-	_draw_eye(on, rules, glide)
 	_draw_player(on, rules, glide, time)
 	_draw_enemies(on, rules, glide)
 
@@ -78,18 +72,6 @@ static func _draw_hand(on: CanvasItem, rules: Rules, glide: Glide) -> void:
 	# The arm goes on down into the lava it is made of, however high the hand is.
 	_frame(on, HAND_ARM, ARM_REST.size, 0, Rect2(box.position + ARM_REST.position, ARM_REST.size))
 	_frame(on, HAND, Vector2(56.0, 57.0), 1 if rules.hand.mode == Rules.CLUTCHING else 0, box)
-
-
-static func _draw_eye(on: CanvasItem, rules: Rules, glide: Glide) -> void:
-	var eye: Rules.EyeState = rules.eye
-	var frame: Vector2 = Vector2(48.0, 31.0)
-	var box: Rect2 = glide.box(&"eye", eye.dest)
-	if eye.mode == Rules.STALKING:
-		_frame(on, EYE, frame, eye.src_num, box)
-	elif eye.frame > 0 and eye.frame <= EYE_WAKES:
-		# Waiting, and nearly there: eye.frame is the steps it has left.
-		var woken: float = clampf(1.0 - (eye.frame + 1.0 - glide.part) / EYE_WAKES, 0.0, 1.0)
-		_frame(on, EYE, frame, 3, box, false, Color(1.0, 1.0, 1.0, woken * woken))
 
 
 static func _draw_player(on: CanvasItem, rules: Rules, glide: Glide, time: float) -> void:

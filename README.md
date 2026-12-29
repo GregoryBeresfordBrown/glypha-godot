@@ -20,7 +20,7 @@ It reads the signing team and bundle identifier from `local.env` (see the script
 
 ## What is where
 
-- `game/`: the game around the rules. `main.gd` steps the rules, `hall_view.gd` draws them (`hall_sprites.gd` the figures, `glide.gd` their way from one step to the next), `sounds.gd` turns what happened into sounds, `touch_controls.gd` and `menus.gd` are what the player touches. The picture and the sounds only follow the rules, so each can be replaced.
+- `game/`: the game around the rules. `main.gd` steps the rules, `hall_view.gd` draws them (`hall_sprites.gd` the figures, `hall_eye.gd` the eye, `glide.gd` their way from one step to the next), `sounds.gd` turns what happened into sounds, `touch_controls.gd` and `menus.gd` are what the player touches. The picture and the sounds only follow the rules, so each can be replaced.
 - `core/rules.gd`: the rules. No drawing, no sound, no input devices, no clock. Give it the keys held, thirty times a second, and read the state and the events back. `core/rect.gd` is its rectangle.
 - `reference/original/`: the rules of the original (kainjow/Glypha, see `COMMIT`), untouched.
 - `reference/recorder.cpp`: runs the original with no screen and no sound, lets a scripted player play, and writes a checksum of the whole state after every step.

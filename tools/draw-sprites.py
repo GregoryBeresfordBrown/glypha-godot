@@ -19,6 +19,7 @@ A sheet holds its frames one under the other, each in a cell with MARGIN
 pixels of room all round (game/hall_sprites.gd knows the same numbers).
 """
 
+import json
 import math
 import os
 import random
@@ -489,44 +490,120 @@ def egg():
 
 
 EYE_BLUE = "#2b44dd"
-
-
+EYE_LINE = "#0c1244"
 EYE_MIDDLE = (24.0, 6.8)
+EYE_OPEN = (1.0, 0.62, 0.3, 0.0)  # how far open each of the eye's pictures is; the rules number them
+IRIS_BOX = 14.0  # the iris has a picture of its own, this wide and tall, with the iris in its middle
+# The snakes that hang from the eye, at rest: each from behind the eye down to
+# its head. The game makes them wave (game/hall_eye.gd).
+SNAKES = [
+    [(13.0, 7.0), (12.4, 12.0), (10.2, 16.4), (8.8, 20.4), (6.6, 24.2)],
+    [(24.0, 7.0), (24.6, 13.0), (23.2, 18.4), (24.6, 23.4), (24.0, 27.8)],
+    [(35.0, 7.0), (35.6, 12.0), (37.8, 16.4), (39.2, 20.4), (41.4, 24.2)],
+]
+SNAKE = (24.0, 5.2)  # a snake's picture: it lies straight, its head to the right; how long, how wide
+SNAKE_BODY = 22.0  # how much of that is snake; the rest is its tongue
 
 
-def eye_lines(open_part):
-    """The eye's own lines, open by a part from 0 (shut) to 1: the almond (a
-    path), the mark under it, a line that falls and curls (points), and the
-    drop that ends it (x, y, radius). The hall has the same lines cut into
-    its wall (tools/draw-hall.py), where the eye comes out."""
+def cubic(a, b, c, d, t):
+    """The point at part t of a curve from a to d that leans to b and c."""
+    u = 1.0 - t
+    return tuple(u * u * u * a[i] + 3 * u * u * t * b[i] + 3 * u * t * t * c[i] + t * t * t * d[i] for i in (0, 1))
+
+
+def curve_points(points, per=4):
+    """Points along the rounded line that smooth() draws through `points`, `per` to each stretch."""
+    n = len(points)
+
+    def lean(i):
+        a, b = points[max(i - 1, 0)], points[min(i + 1, n - 1)]
+        return ((b[0] - a[0]) / 6.0, (b[1] - a[1]) / 6.0)
+
+    out = []
+    for i in range(n - 1):
+        a, d = points[i], points[i + 1]
+        la, ld = lean(i), lean(i + 1)
+        b, c = (a[0] + la[0], a[1] + la[1]), (d[0] - ld[0], d[1] - ld[1])
+        out += [cubic(a, b, c, d, step / per) for step in range(per)]
+    return out + [tuple(points[-1])]
+
+
+def lid_curves(open_part):
+    """The eye's two lids, open by a part from 0 (shut) to 1: the upper from the
+    left corner to the right, the lower back again."""
     left, right, middle = (1.6, 7.0), (46.4, 6.2), EYE_MIDDLE[1]
     up, down = middle - 5.9 * open_part, middle + 5.9 * open_part
-    almond = (f"M{left[0]} {left[1]} C12 {up - 0.4:.2f} 34 {up - 0.8:.2f} {right[0]} {right[1]} "
-              f"C36 {down + 0.6:.2f} 13 {down + 0.4:.2f} {left[0]} {left[1]} Z")
-    curl = [(19.0, max(down, middle) + 0.4), (15.8, 16.2), (10.6, 20.2), (6.6, 23.6)]
-    return almond, curl, (5.6, 26.2, 2.7)
+    return [(left, (12.0, up - 0.4), (34.0, up - 0.8), right), (right, (36.0, down + 0.6), (13.0, down + 0.4), left)]
+
+
+def lid_path(open_part):
+    upper, lower = lid_curves(open_part)
+    return (f"M{upper[0][0]} {upper[0][1]} " + " ".join(
+        f"C{b[0]} {b[1]:.2f} {c[0]} {c[1]:.2f} {d[0]} {d[1]}" for _, b, c, d in (upper, lower)) + " Z")
+
+
+def lid_points(open_part, per=14):
+    """The same outline as points, for the game to cut the iris to."""
+    return [cubic(*curve, step / per) for curve in lid_curves(open_part) for step in range(per)]
+
+
+def eye_lids(open_part):
+    """The lids alone, to lie over the iris: their line, and their shadow on the eye."""
+    path = lid_path(open_part)
+    name = f"lids{int(open_part * 100)}"
+    out = []
+    if open_part > 0.0:
+        out.append(f'<clipPath id="{name}"><path d="{path}"/></clipPath>')
+        out.append(f'<path d="{path}" fill="none" stroke="#000000" stroke-opacity="0.28" stroke-width="2.4" '
+                   f'clip-path="url(#{name})"/>')
+    out.append(f'<path d="{path}" fill="none" stroke="{EYE_LINE}" stroke-width="2.6" stroke-linejoin="round"/>')
+    out.append(f'<path d="{path}" fill="none" stroke="{EYE_BLUE}" stroke-width="1.5" stroke-linejoin="round"/>')
+    return "".join(out)
 
 
 def eye(open_part):
-    """The eye, open by a part from 0 (shut) to 1."""
-    almond, curl, drop = eye_lines(open_part)
-    middle = EYE_MIDDLE[1]
-    name = f"eye{int(open_part * 100)}"
+    """The eye without what lives in it, open by a part from 0 (shut) to 1.
+    The iris and the snakes have pictures of their own: the game moves them."""
+    white = f'<path d="{lid_path(open_part)}" fill="url(#eyewhite)"/>' if open_part > 0.0 else ""
+    return white + eye_lids(open_part)
+
+
+def iris():
+    middle = IRIS_BOX / 2.0
+    return (dot(middle, middle, 5.6, "url(#iris)", "#3a0508", 0.5) + dot(middle, middle, 2.4, "#0b0508")
+            + dot(middle - 1.6, middle - 2.0, 0.9, "#ffffff"))
+
+
+def snake():
+    """A snake lying straight, its tail at the left and its head at the right.
+    The game lays it along a line that waves."""
+    long, wide = SNAKE
+    mid = wide / 2.0
     out = []
-    out.append(limb(curl, 1.5, EYE_BLUE, "#0c1244", 0.5))
-    out.append(dot(*drop, grad("#4a63ff", "#1c2bb0"), "#0c1244", 0.6))
-    if open_part > 0.0:
-        out.append(f'<clipPath id="{name}"><path d="{almond}"/></clipPath>')
-        out.append(f'<path d="{almond}" fill="url(#eyewhite)"/>')
-        out.append(f'<g clip-path="url(#{name})">'
-                   + dot(24.0, middle, 5.6, "url(#iris)", "#3a0508", 0.5)
-                   + dot(24.0, middle, 2.4, "#0b0508")
-                   + dot(22.4, middle - 2.0, 0.9, "#ffffff")
-                   + f'<path d="{almond}" fill="none" stroke="#000000" stroke-opacity="0.28" stroke-width="2.4"/>'
-                   + "</g>")
-    out.append(f'<path d="{almond}" fill="none" stroke="#0c1244" stroke-width="2.6" stroke-linejoin="round"/>')
-    out.append(f'<path d="{almond}" fill="none" stroke="{EYE_BLUE}" stroke-width="1.5" stroke-linejoin="round"/>')
+    # The tongue first: the head lies over where it starts.
+    out.append(f'<path d="M{SNAKE_BODY - 0.6} {mid} H{long - 0.9} M{long - 1.0} {mid} l0.9 -0.6 M{long - 1.0} {mid} '
+               f'l0.9 0.6" fill="none" stroke="#e8283a" stroke-width="0.34" stroke-linecap="round"/>')
+    spine = [(x, mid) for x in (0.4, 3.0, 8.0, 13.0, 16.6, 18.2, 19.6, 21.0, SNAKE_BODY - 0.2)]
+    body = taper(spine, [0.3, 0.7, 0.95, 1.0, 0.82, 1.0, 1.75, 1.45, 0.5])
+    out.append(shape(body, grad("#5a74ff", "#1c2bb0"), EYE_LINE, 0.5))
+    # Bands across the back, and the eyes.
+    for x in (3.4, 5.6, 7.8, 10.0, 12.2, 14.4, 16.4):
+        out.append(f'<path d="M{x} {mid - 0.62} l0.5 0.62 l-0.5 0.62" fill="none" stroke="{EYE_LINE}" '
+                   f'stroke-opacity="0.5" stroke-width="0.3" stroke-linecap="round" stroke-linejoin="round"/>')
+    for side in (-1.0, 1.0):
+        out.append(dot(19.9, mid + side * 0.92, 0.42, "#ffe14a", "#3a2a00", 0.14))
     return "".join(out)
+
+
+def eye_shapes():
+    """What the game has to know to move what lives in the eye, in the eye's own frame."""
+    def rounded(points):
+        return [[round(x, 3), round(y, 3)] for x, y in points]
+    return {
+        "lids": [rounded(lid_points(part)) if part > 0.0 else [] for part in EYE_OPEN],
+        "middle": list(EYE_MIDDLE),
+        "snakes": [rounded(curve_points(line)) for line in SNAKES],
+    }
 
 
 # The hand: rock that the lava has grown a crust on, cracked, the fire showing
@@ -686,7 +763,10 @@ SHEETS = {
     "enemy_walk": (48, 48, "", of_every_beast(beast_walk, False, True)),
     "enemy_fly": (64, 40, "", of_every_beast(beast_fly, False, True)),
     "egg": (24, 24, "", [(egg, False)]),
-    "eye": (48, 31, "eyeglow", [(lambda part=part: eye(part), False) for part in (1.0, 0.62, 0.3, 0.0)]),
+    "eye": (48, 31, "eyeglow", [(lambda part=part: eye(part), False) for part in EYE_OPEN]),
+    "eye_lids": (48, 31, "", [(lambda part=part: eye_lids(part), False) for part in EYE_OPEN]),
+    "eye_iris": (IRIS_BOX, IRIS_BOX, "", [(iris, False)]),
+    "snake": (SNAKE[0], SNAKE[1], "", [(snake, False)]),
     "hand": (56, 57, "heat", [(lambda: hand(False), False), (lambda: hand(True), False)]),
     "hand_arm": (ARM_REST[2], ARM_REST[3], "heat", [(arm_rest, False)]),
 }
@@ -797,6 +877,11 @@ def main():
             page.close()
             print(name)
         browser.close()
+    if "eye" in only:
+        with open(os.path.join(folder, "eye_shapes.json"), "w") as out:
+            json.dump(eye_shapes(), out, separators=(",", ":"))
+            out.write("\n")
+        print("eye_shapes")
 
 
 if __name__ == "__main__":

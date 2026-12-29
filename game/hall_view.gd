@@ -8,6 +8,7 @@ extends "res://game/view.gd"
 ## screen shows a picture, each figure on its way from one step to the next.
 
 const Sprites := preload("res://game/hall_sprites.gd")
+const Eye := preload("res://game/hall_eye.gd")
 const ScoreBoard := preload("res://game/score_board.gd")
 const Look := preload("res://game/look.gd")
 
@@ -77,6 +78,7 @@ var _next_bubble: float = 0.0
 var _next_simmer: float = 0.0
 var _drips: Array[Vector3] = []  # each: where it is (x, y) and how fast it falls (z)
 var _next_drip: float = 0.0
+var _eye: Eye = Eye.new()
 # The bubbles' own chance. Never the rules': theirs is part of the game.
 var _chance: RandomNumberGenerator = RandomNumberGenerator.new()
 var _flames: Node2D = null
@@ -102,6 +104,8 @@ func _process(delta: float) -> void:
 	_time += delta
 	glide.follow_the_clock()
 	_drip(delta)
+	if playing():
+		_eye.follow(delta, rules, glide)
 	_sprites.queue_redraw()
 	if _time >= _next_bubble:
 		_bubbles.append(_new_bubble(BUBBLE_SIZE, BUBBLE_SWELL, _somewhere_on_the_lava(), 0.65))
@@ -151,6 +155,7 @@ func _draw_sprites(on: Node2D) -> void:
 	if playing():
 		for drip: Vector3 in _drips:
 			_draw_drip(on, drip)
+		_eye.draw(on, rules, glide, _time)
 		Sprites.draw(on, rules, glide, _time)
 
 
