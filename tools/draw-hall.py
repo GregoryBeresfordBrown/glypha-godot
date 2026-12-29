@@ -556,6 +556,43 @@ def upper_ledge(box):
     return ledge_shadow(box) + ledge(box)
 
 
+# The perch a rider comes back on when many birds are out: a short slab let
+# down from above on two chains. Drawn where its picture's corner is the
+# screen's top; the game puts it over the rider's place.
+PERCH = (6, 47, 66, 55)  # the slab: left, top, right, bottom
+PERCH_CHAINS = (13, 59)
+PERCH_PICTURE = (84, 72)
+
+
+def chain(x, top, bottom):
+    """Links of bronze, one seen from the front, the next from its side."""
+    out = []
+    y = bottom
+    front = True
+    while y > top - 4:
+        if front:
+            out.append(f'<ellipse cx="{x}" cy="{y - 2.1}" rx="1.45" ry="2.5" fill="none" stroke="#3b2f14" '
+                       f'stroke-width="1.5"/>'
+                       f'<ellipse cx="{x}" cy="{y - 2.1}" rx="1.45" ry="2.5" fill="none" stroke="{GOLD_DIM}" '
+                       f'stroke-width="0.85"/>'
+                       f'<path d="M {x - 1.45} {y - 3.3} A 1.45 2.5 0 0 1 {x} {y - 4.6}" fill="none" '
+                       f'stroke="{GOLD}" stroke-width="0.5" stroke-linecap="round"/>')
+        else:
+            out.append(f'<rect x="{x - 0.75}" y="{y - 4.6}" width="1.5" height="5" rx="0.7" fill="#3b2f14"/>'
+                       f'<rect x="{x - 0.4}" y="{y - 4.3}" width="0.8" height="4.4" rx="0.4" fill="{GOLD_DIM}"/>')
+        y -= 3.5
+        front = not front
+    return "".join(out)
+
+
+def perch():
+    left, top, right, bottom = PERCH
+    rings = "".join(f'<circle cx="{x}" cy="{top + 0.6}" r="1.5" fill="#3b2f14"/>'
+                    f'<circle cx="{x}" cy="{top + 0.6}" r="0.8" fill="{GOLD_DIM}"/>' for x in PERCH_CHAINS)
+    return (ledge_shadow(PERCH) + "".join(chain(x, 0, top + 0.6) for x in PERCH_CHAINS)
+            + ledge(PERCH) + rings)
+
+
 def sample():
     """The whole hall at once, to look at: as in a game with every ledge."""
     out = [hall()]
@@ -582,6 +619,7 @@ PICTURES = {
     "obelisks_lit": (lambda: "".join(obelisk(x, True) for x in OBELISKS), 150, 240, 340, 220),
     "lava": (lava_strip, 0, 446, W, 14),
     "flame": (lambda: flame(16, 18), 0, 0, 32, 32),
+    "perch": (perch, 0, 0, PERCH_PICTURE[0], PERCH_PICTURE[1]),
     "sample": (sample, 0, 0, W, H),
     "launch": (name_plate, NAME_PLATE[0] - 2, NAME_PLATE[1] - 2, NAME_PLATE[2] + 4, NAME_PLATE[3] + 4),
 }

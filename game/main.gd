@@ -15,6 +15,9 @@ const Menus := preload("res://game/menus.gd")
 const Scores := preload("res://game/scores.gd")
 
 const GAME_SIZE := Vector2(640.0, 460.0)
+# The one rule that is not the original's: with this many birds in play, a
+# rider who lost a life comes back at the top of the hall, above them.
+const TOP_ENTRY_FROM := 5
 
 var _rules: Rules = null
 var _paused: bool = false
@@ -118,6 +121,7 @@ func _new_game() -> void:
 	# A new set of rules for every game: nothing is left over from the last.
 	_rules = Rules.new()
 	_rules.seed_random(randi())
+	_rules.top_entry_from = TOP_ENTRY_FROM
 	_rules.new_game()
 	_view.rules = _rules
 	_view.hide_scores()

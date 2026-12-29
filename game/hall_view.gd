@@ -21,6 +21,7 @@ const OBELISKS := preload("res://assets/hall/obelisks.png")
 const OBELISKS_LIT := preload("res://assets/hall/obelisks_lit.png")
 const LAVA := preload("res://assets/hall/lava.png")
 const FLAME := preload("res://assets/hall/flame.png")
+const PERCH := preload("res://assets/hall/perch.png")
 
 # Where each picture goes on the 640 x 460 screen (as in tools/draw-hall.py).
 const LEDGE_UPPER_LEFT_AT := Rect2(0.0, 100.0, 170.0, 40.0)
@@ -50,6 +51,10 @@ const DRIP_FROM: Array[Vector2] = [Vector2(12.8, 28.8), Vector2(21.8, 32.8), Vec
 const DRIP_EVERY := Vector2(0.07, 0.28)  # seconds from one drop to the next, least and most
 const DRIP_FALL := 420.0  # how fast a drop gains speed
 const OBELISK_FEET: Array[float] = [171.5, 467.5]  # no bubbles under these
+# The perch of a rider who comes back at the top: its picture's box, from the
+# rider's left and the hall's top (as in tools/draw-hall.py).
+const PERCH_AT := Rect2(-12.0, 0.0, 84.0, 72.0)
+const PERCH_LIFTS := 0.45  # seconds it takes to go back up when he has left it
 
 # The flames: where their feet are, and the picture's box around its flame.
 const FLAME_FEET: Array[Vector2] = [Vector2(95.0, 341.0), Vector2(543.0, 341.0)]
@@ -79,6 +84,9 @@ var _next_simmer: float = 0.0
 var _drips: Array[Vector3] = []  # each: where it is (x, y) and how fast it falls (z)
 var _next_drip: float = 0.0
 var _eye: Eye = Eye.new()
+var _on_perch: bool = false  # the rider waits at the top
+var _perch_left: float = 0.0  # where the perch hangs: the rider's left there
+var _perch_free: float = -100.0  # when he left it
 # The bubbles' own chance. Never the rules': theirs is part of the game.
 var _chance: RandomNumberGenerator = RandomNumberGenerator.new()
 var _flames: Node2D = null
@@ -106,6 +114,7 @@ func _process(delta: float) -> void:
 	_drip(delta)
 	if playing():
 		_eye.follow(delta, rules, glide)
+	_watch_the_perch()
 	_sprites.queue_redraw()
 	if _time >= _next_bubble:
 		_bubbles.append(_new_bubble(BUBBLE_SIZE, BUBBLE_SWELL, _somewhere_on_the_lava(), 0.65))
@@ -156,7 +165,28 @@ func _draw_sprites(on: Node2D) -> void:
 		for drip: Vector3 in _drips:
 			_draw_drip(on, drip)
 		_eye.draw(on, rules, glide, _time)
+		_draw_perch(on)
 		Sprites.draw(on, rules, glide, _time)
+
+
+# A rider who comes back at the top waits on a perch let down for him. The
+# rules know no perch: it is there while he waits and goes up when he leaves.
+func _watch_the_perch() -> void:
+	var waits: bool = playing() and rules.player.mode == Rules.IDLE and rules.player.at_the_top
+	if waits:
+		_perch_left = rules.player.dest.left
+	elif _on_perch:
+		_perch_free = _time
+	_on_perch = waits
+
+
+func _draw_perch(on: Node2D) -> void:
+	var gone: float = 0.0 if _on_perch else (_time - _perch_free) / PERCH_LIFTS
+	if gone >= 1.0:
+		return
+	var up: float = gone * gone * PERCH_AT.size.y
+	on.draw_texture_rect(PERCH, Rect2(_perch_left + PERCH_AT.position.x, PERCH_AT.position.y - up,
+			PERCH_AT.size.x, PERCH_AT.size.y), false)
 
 
 # Lets lava drip off the hand while it is out, and fall into the lava below.

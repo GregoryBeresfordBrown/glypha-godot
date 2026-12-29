@@ -67,6 +67,9 @@ const ROOF_HEIGHT := 2
 const GRAVITY := 4
 
 const INIT_NUM_LIVES := 5
+# Where a rider comes back at the top (see top_entry_from): left of the eye's
+# home or right of it, never over it.
+const TOP_ENTRIES: Array[int] = [200, 392]
 const DONT_FLAP_VEL := 8
 
 const LIGHTNING_DELAY := 1.0 / 25.0
@@ -176,7 +179,8 @@ const EV_ENEMY_SCRAPE := &"enemy_scrape"
 
 # These have no sound in the original:
 
-## The player is put on a ledge to start a life. location: 0 to 5. initial:
+## The player is put on a ledge to start a life. location: 0 to 5, or 6 and 7
+## for the two places at the top of the hall (see top_entry_from). initial:
 ## true at the start of a game.
 const EV_PLAYER_PLACED := &"player_placed"
 ## A life is lost (the player sank or the bones are gone). lives_left.
@@ -214,6 +218,7 @@ class PlayerState:
 	var walking: bool = false
 	var wrapping: bool = false  # true while wrap_dest is to be drawn too
 	var clutched: bool = false
+	var at_the_top: bool = false  # placed at the top of the hall, not on a ledge (see top_entry_from)
 
 
 class HandState:
@@ -277,6 +282,11 @@ var flash_obelisks: bool = false  # the obelisks are lit up
 var left_lightning_pts: Array[Vector2i] = []
 var right_lightning_pts: Array[Vector2i] = []
 
+## Ours, not the original's. With this many birds in play or more (out, or
+## about to come out), a rider who comes back after a death does so at the top
+## of the hall, above them, and not on a ledge under them. 0: never, as in the
+## original.
+var top_entry_from: int = 0
 var num_ledges: int = 0  # the first num_ledges of platform_rects are there this level
 var level_on: int = 0  # 0 for the first level
 var lives_left: int = 0
@@ -716,8 +726,11 @@ func reset_player(initial_place: bool) -> void:
 	p.src_num = 5
 	p.frame = 320
 
+	p.at_the_top = not initial_place and top_entry_from > 0 and _birds_in_play() >= top_entry_from
 	if initial_place:
 		location = 0
+	elif p.at_the_top:
+		location = 6 + random_int(TOP_ENTRIES.size())
 	else:
 		location = random_int(num_ledges)
 
@@ -740,6 +753,11 @@ func reset_player(initial_place: bool) -> void:
 		5:
 			p.h = 296 * 16
 			p.v = 143 * 16
+		_:
+			# No ledge is under him here. He waits as on a ledge, and when he
+			# moves, the walking rider finds nothing under his feet and flies.
+			p.h = TOP_ENTRIES[location - 6] * 16
+			p.v = 0
 
 	p.dest.copy_from(player_rects[p.src_num])
 	p.dest.zero_corner()
@@ -757,6 +775,17 @@ func reset_player(initial_place: bool) -> void:
 
 	if lightning_count == 0:
 		_do_lightning(p.dest.left + 24, p.dest.bottom - 24, NUM_LIGHTNING_STRIKES)
+
+
+# The birds a rider who comes back will have around him: those that are out,
+# those waiting their turn to appear (he waits longer than they do), and the
+# eggs, which hatch.
+func _birds_in_play() -> int:
+	var in_play: int = 0
+	for i: int in num_enemies:
+		if enemies[i].mode != DEAD_AND_GONE:
+			in_play += 1
+	return in_play
 
 
 func _off_a_mortal() -> void:
