@@ -38,4 +38,12 @@ walker 34 4 9 20000
 walker 35 17 40 14000
 idle 41 0 40 14000
 idle 42 5 40 14000
+idle 43 50 40 14000
+random 28 60 30 12000
+diver 51 0 30 12000
+diver 52 3 30 12000
+diver 53 14 30 12000
+squatter 61 0 30 12000
+squatter 62 2 30 12000
+squatter 63 6 30 12000
 RUNS

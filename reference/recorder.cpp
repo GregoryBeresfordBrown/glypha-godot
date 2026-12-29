@@ -8,7 +8,7 @@
 // can copy bit for bit.
 //
 // usage: recorder <policy> <seed> <level> <lives> <steps> [dump <from> <count>]
-//   policy  idle | random | walker | hunter: who plays (see pressed())
+//   policy  idle | random | walker | hunter | diver | squatter: who plays (see pressed())
 //   seed    for the game's random numbers and for the player's
 //   level   0 for a normal game. For a later level the game is started and
 //           then moved there: levelOn = level, setUpLevel(), generateEnemies(),
@@ -301,6 +301,55 @@ int pressedByHunter(const GL::Game& g, long step)
     return keys;
 }
 
+// A player that flies down to where the hand lurks, and struggles once it is
+// held: turns about and flaps. For the hand's rules, which the others seldom meet.
+int pressedByDiver(const GL::Game& g, long step)
+{
+    const auto& p = g.thePlayer;
+    int keys = 0;
+    if (p.clutched) {
+        keys = ((step / (3 + chance(3))) % 2) ? kLeft : kRight;
+        if (step % 2 == 0 && chance(4) != 0) {
+            keys |= kFlap;
+        }
+        return keys;
+    }
+    const int way = wayRound(p.dest.left, 72);
+    if (way > 6) {
+        keys |= kRight;
+    } else if (way < -6) {
+        keys |= kLeft;
+    }
+    if ((p.dest.top > 372 || p.mode == -1) && (step % 2 == 0)) {
+        keys |= kFlap;
+    }
+    return keys;
+}
+
+// A player that settles on the pads the enemies rise from, one pad after
+// another. For what happens when an enemy comes up under the player.
+int gPad = 0;
+int pressedBySquatter(const GL::Game& g, long step)
+{
+    if (chance(400) == 0) {
+        gPad = chance(5);
+    }
+    const auto& p = g.thePlayer;
+    const auto& pad = g.enemyInitRects[gPad];
+    int keys = 0;
+    const int way = wayRound(p.dest.left, pad.left);
+    if (way > 8) {
+        keys |= kRight;
+    } else if (way < -8) {
+        keys |= kLeft;
+    }
+    const int above = (way > 8 || way < -8) ? 30 : 0;  // stay clear of the ledge until over the pad
+    if ((p.dest.bottom > pad.top - above || p.mode == -1) && (step % 2 == 0)) {
+        keys |= kFlap;
+    }
+    return keys;
+}
+
 int pressed(const std::string& policy, const GL::Game& g, long step)
 {
     if (policy == "idle") {
@@ -315,6 +364,12 @@ int pressed(const std::string& policy, const GL::Game& g, long step)
             gHeld = (chance(2) ? kLeft : kRight);
         }
         return gHeld | ((chance(30) == 0) ? kFlap : 0);
+    }
+    if (policy == "diver") {
+        return pressedByDiver(g, step);
+    }
+    if (policy == "squatter") {
+        return pressedBySquatter(g, step);
     }
     return pressedByHunter(g, step);
 }
