@@ -1,4 +1,6 @@
 reference/build/
 .godot/
-*.import
+export_presets.cfg
+local.env
+build/
 .DS_Store
