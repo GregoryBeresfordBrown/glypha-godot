@@ -6,7 +6,15 @@ Glypha III rebuilt in Godot 4: the original's rules, number for number, with eve
 
 It plays. Everything is drawn anew: the hall at four times the original's size, and the rider, the beasts, the eye and the hand at eight times, in the original's poses. The lance has a point at both ends, since the rules let either end win, and the hand is a clawed hand of glowing rock that rises from the lava and drips. The sounds are new too, built from noise and sine waves.
 
-Two rules are ours, to try. In the original a rider who lost a life comes back on a ledge, under whatever is in the air by then, and late in the game that is rarely survived. Here, with five birds or more in play, he comes back at the top of the hall, on a perch let down for him, above them all. And the birds rise only from the ledges in the middle of the hall, not from the upper ones, so that none comes up beside him there. Each is one value in the rules (`top_entry_from` and `birds_rise_in_the_middle`, off for the original's way) that the game sets in `game/main.gd`.
+Two rules are ours, to try. In the original a rider who lost a life comes back on a ledge, under whatever is in the air by then, and late in the game that is rarely survived. Here, with five birds or more in play, he comes back at the top of the hall, on a perch let down for him, above them all. And while he waits there the birds gather in the middle of the hall, so that he has the height when he moves. Each is one value in the rules (`top_entry_from` and `birds_gather_in_the_middle`, off for the original's way) that the game sets in `game/main.gd`.
+
+A scripted player that is no good at the game (`tools/try_rules.gd`, 300 games from wave 11 for each line) lost this share of its lives within five seconds of coming back:
+
+| Rules | It moves at once | It waits 5 s first |
+|---|---|---|
+| The original: on a ledge | 54% | 60% |
+| At the top | 33% | 43% |
+| At the top, and the birds gather | 30% | 32% |
 
 ## Play
 
@@ -31,6 +39,7 @@ It reads the signing team and bundle identifier from `local.env` (see the script
 - `tests/our_rules.gd`: checks the two rules that are ours (above).
 - `tests/shots.gd`: plays a game by script in the real window and saves pictures of it.
 - `tests/touches.gd`: feeds the touch controls the touches of a hand and checks what they tell the game.
+- `tools/try_rules.gd`: a scripted player plays many games under each set of rules and says how a life goes after a comeback. Our own rules are judged by its numbers.
 - `tools/draw-hall.py` and `tools/draw-sprites.py`: draw the pictures (`assets/hall/`): the hall, and everything that moves. They are drawn by these scripts and nothing else, so change a script and run it again.
 
 ## Test
