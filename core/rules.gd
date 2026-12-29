@@ -287,6 +287,11 @@ var right_lightning_pts: Array[Vector2i] = []
 ## of the hall, above them, and not on a ledge under them. 0: never, as in the
 ## original.
 var top_entry_from: int = 0
+## Ours, not the original's. The birds rise only in the middle of the hall:
+## from the two side ledges there, and from the middle ledge when there is
+## one, never from the upper ledges. false: from any ledge but the lowest, as
+## in the original. The eggs of an egg wave lie where they always did.
+var birds_rise_in_the_middle: bool = false
 var num_ledges: int = 0  # the first num_ledges of platform_rects are there this level
 var level_on: int = 0  # 0 for the first level
 var lives_left: int = 0
@@ -1419,7 +1424,14 @@ func _set_enemy_initial_location(the_rect: Rect) -> bool:
 	var facing: bool
 
 	possibilities = num_ledges - 1
-	where = random_int(possibilities)
+	if birds_rise_in_the_middle and (level_on % 5) != 4:
+		# Of enemy_init_rects, 0 and 1 are the side ledges in the middle of
+		# the hall, 2 and 3 the upper ones, and 4 is the middle ledge.
+		where = random_int(3 if num_ledges > 5 else 2)
+		if where == 2:
+			where = 4
+	else:
+		where = random_int(possibilities)
 	the_rect.copy_from(enemy_init_rects[where])
 
 	match where:

@@ -15,9 +15,12 @@ const Menus := preload("res://game/menus.gd")
 const Scores := preload("res://game/scores.gd")
 
 const GAME_SIZE := Vector2(640.0, 460.0)
-# The one rule that is not the original's: with this many birds in play, a
-# rider who lost a life comes back at the top of the hall, above them.
+# Two rules are not the original's. With this many birds in play, a rider who
+# lost a life comes back at the top of the hall, above them.
 const TOP_ENTRY_FROM := 5
+# And the birds rise only in the middle of the hall, never from the upper
+# ledges, so that none comes up beside him there.
+const BIRDS_RISE_IN_THE_MIDDLE := true
 # Where a game with "Many birds" starts: wave 11, the first with eight at once.
 const MANY_BIRDS_LEVEL := 10
 
@@ -126,6 +129,7 @@ func _new_game(level: int = 0) -> void:
 	_rules = Rules.new()
 	_rules.seed_random(randi())
 	_rules.top_entry_from = TOP_ENTRY_FROM
+	_rules.birds_rise_in_the_middle = BIRDS_RISE_IN_THE_MIDDLE
 	_rules.start_at_level(level)
 	_trying = level > 0
 	_view.rules = _rules
