@@ -48,4 +48,4 @@ Builds the recorder (macOS, clang) and writes the games listed in it to `tests/t
 
 ## Credits
 
-Glypha III is by John Calhoun (Soft Dorothy Software). The rules here come from his game by way of the C++ port by Kevin Wojniak, which is MIT licensed (`reference/original/LICENSE.md`).
+Glypha III is by John Calhoun (Soft Dorothy Software). The rules here come from his game by way of the C++ port by Kevin Wojniak, which is MIT licensed (`reference/original/LICENSE.md`). This version is MIT licensed as well (`LICENSE`).
