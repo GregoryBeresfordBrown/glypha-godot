@@ -40,6 +40,12 @@ func _physics_process(_delta: float) -> bool:
 	_step += 1
 	if _ending:
 		return false
+	# The game pauses when its window stops being the one in front, which can
+	# happen at any moment on a machine in use, and the keys are let go of
+	# with it. The script plays on and holds them again.
+	if _main.get("_paused"):
+		_main.call("_resume")
+		_held = 0
 	if _step == 0:
 		_shoot("menu")
 	elif _step == 1:
