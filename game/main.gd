@@ -27,6 +27,7 @@ const MANY_BIRDS_LEVEL := 10
 var _rules: Rules = null
 var _paused: bool = false
 var _trying: bool = false  # a game started with many birds: it leaves no score
+var _stale: int = 0  # keys held since the rider was struck down: they count again once let go
 var _scores: Scores = Scores.new()
 
 # The game's own part of the screen. Nothing of the game is drawn outside it:
@@ -75,7 +76,7 @@ func _physics_process(_delta: float) -> void:
 	if _paused:
 		return
 	if _playing():
-		_rules.step(_held())
+		_rules.step(_fresh(_held()))
 		_sounds.play_events(_rules.events)
 		if not _rules.playing:
 			_game_over()
@@ -109,6 +110,19 @@ func _playing() -> bool:
 	return _rules != null and _rules.playing
 
 
+# A rider who is put back waits, safe, until a key is pressed. A key that was
+# held all through his death is not that press: with a thumb still on the
+# stick his wait would be over before it began. So what is held while he is
+# down does not count until it has been let go.
+func _fresh(held: int) -> int:
+	var mode: int = _rules.player.mode
+	if mode == Rules.IDLE or mode == Rules.FLYING or mode == Rules.WALKING:
+		_stale &= held
+	else:
+		_stale = held
+	return held & ~_stale
+
+
 # What the player holds during the coming step.
 func _held() -> int:
 	var held: int = 0
@@ -131,6 +145,7 @@ func _new_game(level: int = 0) -> void:
 	_rules.top_entry_from = TOP_ENTRY_FROM
 	_rules.birds_gather_in_the_middle = BIRDS_GATHER_IN_THE_MIDDLE
 	_rules.start_at_level(level)
+	_stale = 0
 	_trying = level > 0
 	_view.rules = _rules
 	_view.hide_scores()
