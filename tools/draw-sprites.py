@@ -574,6 +574,35 @@ def hanging_drop(x, y, long, wide=1.0):
                   (x - wide * 0.3, y + long * 0.5)], grad(*MOLTEN), "#7a1c08", 0.45)
 
 
+# The arm, in the hand's frame. It is much longer than the frame: the hand's
+# picture shows its upper end, and the picture "hand_arm" the rest, down to
+# the lava however high the hand has come.
+ARM_SPINE = [(21.6, 21.6), (31.5, 32.0), (42.5, 46.0), (50.5, 64.0), (60.0, 90.0), (70.0, 126.0)]
+ARM_HALF_WIDE = [3.9, 4.7, 5.9, 7.2, 9.2, 11.0]
+ARM_REST = (30, 44, 60, 80)  # the part of the hand's frame that "hand_arm" shows: left, top, width, height
+
+
+def arm():
+    """The whole arm: crust at the wrist, still molten where it leaves the lava."""
+    rng = random.Random(8)
+    out = [f'<path d="{smooth(taper(ARM_SPINE, ARM_HALF_WIDE))}" fill="url(#lavaarm)" stroke="{CRUST_LINE}" '
+           f'stroke-width="0.9"/>']
+    # Crust still adrift on the molten part.
+    for _ in range(9):
+        along = rng.uniform(0.0, 1.0)
+        x = 50.0 + along * 17.0 + rng.uniform(-5.0, 5.0)
+        y = 62.0 + along * 52.0
+        out.append(oval(x, y, rng.uniform(1.0, 2.4), rng.uniform(0.6, 1.1), "#5a1608",
+                        more=f'opacity="{0.55 - along * 0.3:.2f}" transform="rotate(68 {x:.1f} {y:.1f})"'))
+    out.append(stroke([(48.0, 60.0), (54.0, 76.0), (60.5, 96.0), (66.0, 118.0)], "#ffd27a", 1.6, 'opacity="0.5"'))
+    return "".join(out)
+
+
+def arm_rest():
+    left, top, _, _ = ARM_REST
+    return group(arm(), f"translate({-left} {-top})")
+
+
 def hand(shut):
     """A clawed hand of cracked, glowing rock reaching up to the left out of the lava, open or shut."""
     out = []
@@ -584,9 +613,7 @@ def hand(shut):
     for spine in ([(26.6, 24.2), (31.4, 21.2, 1), (30.2, 27.4)], [(33.8, 31.0), (39.6, 29.2, 1), (37.2, 34.8)],
                   [(40.6, 39.4), (46.8, 38.6, 1), (43.6, 43.6)]):
         out.append(shape(spine, grad(*CRUST), CRUST_LINE, 0.7))
-    # The arm: crust at the wrist, still molten where it leaves the lava.
-    arm = taper([(21.6, 21.6), (31.5, 32.0), (42.5, 46.0), (50.5, 64.0)], [3.9, 4.7, 5.9, 7.2])
-    out.append(f'<path d="{smooth(arm)}" fill="url(#lavaarm)" stroke="{CRUST_LINE}" stroke-width="0.9"/>')
+    out.append(arm())
     out.append(crack([(22.6, 23.6), (26.6, 26.0), (27.8, 30.2), (32.4, 32.6), (33.6, 37.6), (38.6, 40.4),
                       (40.6, 46.4), (45.2, 50.4), (46.6, 56.0)], 1.1))
     out.append(crack([(27.8, 30.2), (24.8, 32.4)], 0.8) + crack([(33.6, 37.6), (37.6, 35.8)], 0.8)
@@ -649,12 +676,13 @@ SHEETS = {
     "egg": (24, 24, "", [(egg, False)]),
     "eye": (48, 31, "eyeglow", [(lambda part=part: eye(part), False) for part in (1.0, 0.62, 0.3, 0.0)]),
     "hand": (56, 57, "heat", [(lambda: hand(False), False), (lambda: hand(True), False)]),
+    "hand_arm": (ARM_REST[2], ARM_REST[3], "heat", [(arm_rest, False)]),
 }
 
 def halo(name, colour, opacity, spread):
     """A filter that puts a soft light of one colour round whatever it is given."""
     return f'''
-<filter id="{name}" x="-6" y="-6" width="90" height="80" filterUnits="userSpaceOnUse">
+<filter id="{name}" x="-6" y="-6" width="110" height="110" filterUnits="userSpaceOnUse">
   <feMorphology in="SourceAlpha" operator="dilate" radius="0.35" result="fat"/>
   <feGaussianBlur in="fat" stdDeviation="{spread}" result="soft"/>
   <feFlood flood-color="{colour}" flood-opacity="{opacity}"/>
@@ -680,9 +708,9 @@ FILTERS = halo("eyeglow", "#6f8cff", 0.8, 1.3) + halo("heat", "#ff8a1e", 0.8, 1.
 <radialGradient id="iris" cx="0.5" cy="0.5" r="0.5">
   <stop offset="0.3" stop-color="#ff5a3a"/><stop offset="1" stop-color="#9c0d10"/>
 </radialGradient>
-<linearGradient id="lavaarm" gradientUnits="userSpaceOnUse" x1="21" y1="21" x2="50" y2="62">
-  <stop offset="0" stop-color="#3d1d16"/><stop offset="0.42" stop-color="#541a0d"/>
-  <stop offset="0.74" stop-color="#c9400e"/><stop offset="1" stop-color="#ff9a2a"/>
+<linearGradient id="lavaarm" gradientUnits="userSpaceOnUse" x1="21" y1="21" x2="56" y2="78">
+  <stop offset="0" stop-color="#3d1d16"/><stop offset="0.36" stop-color="#541a0d"/>
+  <stop offset="0.7" stop-color="#c9400e"/><stop offset="1" stop-color="#ff9a2a"/>
 </linearGradient>
 <radialGradient id="ember" cx="0.5" cy="0.5" r="0.5">
   <stop offset="0" stop-color="#fff0a0"/><stop offset="0.45" stop-color="#ff8a1e"/>

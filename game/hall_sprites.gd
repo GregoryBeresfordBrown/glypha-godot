@@ -22,6 +22,7 @@ const ENEMY_FLY := preload("res://assets/hall/enemy_fly.png")
 const EGG := preload("res://assets/hall/egg.png")
 const EYE := preload("res://assets/hall/eye.png")
 const HAND := preload("res://assets/hall/hand.png")
+const HAND_ARM := preload("res://assets/hall/hand_arm.png")
 
 # As in tools/draw-sprites.py: how fine the pictures are, and the room round
 # every frame on its sheet.
@@ -29,8 +30,9 @@ const FINE := 8.0
 const MARGIN := 4.0
 
 const SCREEN_WIDE := 640.0
-const LAVA_SURFACE := 451.0
-const LAVA_DARK := Color(0.05, 0.02, 0.015)
+# The rest of the hand's arm, below what the hand's own picture shows: where
+# it lies in the hand's box (ARM_REST in tools/draw-sprites.py).
+const ARM_REST := Rect2(30.0, 44.0, 60.0, 80.0)
 
 
 static func draw(on: CanvasItem, rules: Rules, glide: Glide, time: float) -> void:
@@ -69,20 +71,8 @@ static func _draw_hand(on: CanvasItem, rules: Rules, glide: Glide) -> void:
 	if rules.hand.mode != Rules.OUT_GRABETH and rules.hand.mode != Rules.CLUTCHING:
 		return
 	var box: Rect2 = glide.box(&"hand", rules.hand.dest)
-	# The arm goes on down into the lava it is made of.
-	var from: float = box.end.y - 1.0
-	if from < LAVA_SURFACE:
-		var lean: float = (LAVA_SURFACE - from) * 0.45
-		var left: float = box.position.x + 40.5
-		var right: float = box.position.x + 55.0
-		var outline: PackedVector2Array = [Vector2(left, from), Vector2(right, from),
-				Vector2(right + lean + 3.0, LAVA_SURFACE), Vector2(left + lean - 3.0, LAVA_SURFACE)]
-		# The colour the arm's picture has at its lower end, then hotter down to the lava.
-		var arm: Color = Color(0.89, 0.43, 0.11)
-		var lava: Color = Color(1.0, 0.62, 0.17)
-		on.draw_polygon(outline, [arm, arm, lava, lava])
-		on.draw_line(outline[0], outline[3], LAVA_DARK, 1.0, true)
-		on.draw_line(outline[1], outline[2], LAVA_DARK, 1.0, true)
+	# The arm goes on down into the lava it is made of, however high the hand is.
+	_frame(on, HAND_ARM, ARM_REST.size, 0, Rect2(box.position + ARM_REST.position, ARM_REST.size))
 	_frame(on, HAND, Vector2(56.0, 57.0), 1 if rules.hand.mode == Rules.CLUTCHING else 0, box)
 
 
