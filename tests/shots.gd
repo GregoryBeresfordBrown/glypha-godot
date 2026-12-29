@@ -12,6 +12,7 @@ const Rules := preload("res://core/rules.gd")
 
 const SHOTS: Array[int] = [3, 40, 150, 320, 600, 900, 1300, 1800]
 const LAST_STEP := 1900
+const GIVE_UP_AFTER := 3000
 
 var _main: Node = null
 var _folder: String = ""
@@ -55,7 +56,14 @@ func _physics_process(_delta: float) -> bool:
 	if rules != null and rules.playing:
 		if _step == LAST_STEP:
 			rules.lives_left = 1
-		_hold(_keys(rules, _step))
+		if _step < LAST_STEP:
+			_hold(_keys(rules, _step))
+		elif _step < LAST_STEP + GIVE_UP_AFTER:
+			# The last life is not fought for: a walk to the right ends in the lava.
+			_hold(Rules.INPUT_RIGHT)
+		else:
+			push_error("the game did not end")
+			quit(1)
 	elif _step > 1:
 		_hold(0)
 		_ending = true
