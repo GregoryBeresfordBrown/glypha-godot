@@ -90,6 +90,12 @@ func _input(event: InputEvent) -> void:
 func _touch_down(index: int, at: Vector2) -> void:
 	if keep_out.has_point(at):
 		return
+	# On iOS a touch that is held is reported as pressed a second time, half a
+	# second after it came down. It is the same touch: taking it for a new one
+	# put the stick's base under the thumb, which stopped the rider, and gave
+	# a held flap a flap more.
+	if index == _thumb or _flap_fingers.has(index):
+		return
 	if at.x < size.x / 2.0:
 		# A thumb that is steering keeps the stick: the heel of the hand
 		# coming down beside it can't take it. A touch that only rests there,

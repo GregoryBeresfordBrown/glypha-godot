@@ -27,6 +27,7 @@ It reads the signing team and bundle identifier from `local.env` (see the script
 - `tests/traces/`: 36 games recorded that way, 204,376 steps.
 - `tests/run_traces.gd`: replays those games through `core/rules.gd` and compares every step.
 - `tests/shots.gd`: plays a game by script in the real window and saves pictures of it.
+- `tests/touches.gd`: feeds the touch controls the touches of a hand and checks what they tell the game.
 - `tools/draw-hall.py` and `tools/draw-sprites.py`: draw the pictures (`assets/hall/`): the hall, and everything that moves. They are drawn by these scripts and nothing else, so change a script and run it again.
 
 ## Test
