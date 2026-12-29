@@ -1,8 +1,9 @@
 extends Control
 ## What is on the screen around the game: the buttons before a game, the pause
-## button during one, and the pause screen. Lengths are in points.
+## button during one, the pause screen, and the credits. Lengths are in points.
 
 const Look := preload("res://game/look.gd")
+const Credits := preload("res://game/credits.gd")
 
 signal play_pressed
 signal scores_pressed
@@ -12,6 +13,7 @@ signal end_pressed
 
 const EDGE := 16.0  # how far everything stays from the screen's edge
 const PAUSE_SIZE := 44.0
+const CREDITS_WIDE := 600.0  # the widest the column of text gets
 
 ## Room the device needs for itself at each edge (a notch, the home bar).
 var safe_left: float = 0.0
@@ -22,6 +24,8 @@ var safe_bottom: float = 0.0
 var _menu: HBoxContainer = HBoxContainer.new()
 var _pause_button: Button = Button.new()
 var _pause_screen: ColorRect = ColorRect.new()
+var _credits_screen: ColorRect = ColorRect.new()
+var _credits_room: MarginContainer = MarginContainer.new()
 
 
 func _ready() -> void:
@@ -29,8 +33,9 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	_menu.add_theme_constant_override(&"separation", 12)
-	_menu.add_child(_button("Play", true, play_pressed))
-	_menu.add_child(_button("Scores", false, scores_pressed))
+	_menu.add_child(_button("Play", true, play_pressed.emit))
+	_menu.add_child(_button("Scores", false, scores_pressed.emit))
+	_menu.add_child(_button("Credits", false, show_credits))
 	add_child(_menu)
 
 	_pause_button.custom_minimum_size = Vector2(PAUSE_SIZE, PAUSE_SIZE)
@@ -58,11 +63,26 @@ func _ready() -> void:
 	var gap: Control = Control.new()
 	gap.custom_minimum_size = Vector2(0.0, 12.0)
 	choices.add_child(gap)
-	choices.add_child(_button("Resume", true, resume_pressed))
-	choices.add_child(_button("End game", false, end_pressed))
+	choices.add_child(_button("Resume", true, resume_pressed.emit))
+	choices.add_child(_button("End game", false, end_pressed.emit))
 	middle.add_child(choices)
 	_pause_screen.add_child(middle)
 	add_child(_pause_screen)
+
+	_credits_screen.color = Color(0.03, 0.03, 0.05, 0.96)
+	_credits_screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_credits_room.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var column: VBoxContainer = VBoxContainer.new()
+	column.add_theme_constant_override(&"separation", 14)
+	var credits: Credits = Credits.new()
+	credits.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(credits)
+	var back: Button = _button("Back", true, show_menu)
+	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	column.add_child(back)
+	_credits_room.add_child(column)
+	_credits_screen.add_child(_credits_room)
+	add_child(_credits_screen)
 
 	resized.connect(place)
 	show_menu()
@@ -70,21 +90,25 @@ func _ready() -> void:
 
 
 func show_menu() -> void:
-	_menu.visible = true
-	_pause_button.visible = false
-	_pause_screen.visible = false
+	_show(_menu)
 
 
 func show_game() -> void:
-	_menu.visible = false
-	_pause_button.visible = true
-	_pause_screen.visible = false
+	_show(_pause_button)
 
 
 func show_paused() -> void:
-	_menu.visible = false
-	_pause_button.visible = false
-	_pause_screen.visible = true
+	_show(_pause_screen)
+
+
+func show_credits() -> void:
+	_show(_credits_screen)
+
+
+# One of them at a time.
+func _show(one: Control) -> void:
+	for each: Control in [_menu, _pause_button, _pause_screen, _credits_screen]:
+		each.visible = each == one
 
 
 ## Where the pause button is, for the touch controls to keep out of.
@@ -99,10 +123,15 @@ func place() -> void:
 	_menu.position = Vector2((size.x - menu.x) / 2.0, size.y - safe_bottom - EDGE - menu.y)
 	_pause_button.size = Vector2(PAUSE_SIZE, PAUSE_SIZE)
 	_pause_button.position = Vector2(size.x - safe_right - EDGE - PAUSE_SIZE, safe_top + EDGE)
+	var beside: float = maxf((size.x - CREDITS_WIDE) / 2.0, EDGE)
+	_credits_room.add_theme_constant_override(&"margin_left", int(maxf(beside, safe_left + EDGE)))
+	_credits_room.add_theme_constant_override(&"margin_right", int(maxf(beside, safe_right + EDGE)))
+	_credits_room.add_theme_constant_override(&"margin_top", int(safe_top + EDGE))
+	_credits_room.add_theme_constant_override(&"margin_bottom", int(safe_bottom + EDGE))
 
 
 # A button in the game's own look: gold for the main choice, grey for the other.
-func _button(text: String, main: bool, pressed_signal: Signal) -> Button:
+func _button(text: String, main: bool, on_press: Callable) -> Button:
 	var button: Button = Button.new()
 	button.text = text
 	button.custom_minimum_size = Vector2(130.0, 50.0)
@@ -117,7 +146,7 @@ func _button(text: String, main: bool, pressed_signal: Signal) -> Button:
 	button.add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())
 	for state: StringName in [&"font_color", &"font_hover_color", &"font_pressed_color", &"font_focus_color"]:
 		button.add_theme_color_override(state, ink)
-	button.pressed.connect(pressed_signal.emit)
+	button.pressed.connect(on_press)
 	return button
 
 
