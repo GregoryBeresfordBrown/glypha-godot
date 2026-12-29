@@ -168,8 +168,9 @@ const EV_ENEMY_SPAWN := &"enemy_spawn"
 const EV_ENEMY_HIT_LAVA := &"enemy_hit_lava"
 ## An enemy flaps. enemy. [flap2, once a step however many enemies flap]
 const EV_ENEMY_FLAP := &"enemy_flap"
-## An enemy or an egg bumps into a ledge or the roof. enemy. ledge: -1 for the
-## roof. face: &"side", &"top", &"bottom" or &"roof". speed: as for the player.
+## An enemy or an egg bumps into a ledge or the roof. enemy. egg: true for a
+## falling egg. ledge: -1 for the roof. face: &"side", &"top", &"bottom" or
+## &"roof". speed: as for the player.
 ## [scrape2, once a step however many enemies scrape]
 const EV_ENEMY_SCRAPE := &"enemy_scrape"
 
@@ -1550,7 +1551,7 @@ func _check_enemy_platform_hit(who: int) -> void:
 				# into the lava a moment ago and was put back inside its ledge
 				# to wait: it scrapes without moving.
 				do_enemy_scrape_sound = true
-				_emit(NO_SOUND, EV_ENEMY_SCRAPE, {"enemy": who, "ledge": i, "face": &"side", "speed": impact})
+				_emit(NO_SOUND, EV_ENEMY_SCRAPE, {"enemy": who, "egg": e.mode == FALLING, "ledge": i, "face": &"side", "speed": impact})
 				e.facing_right = not e.facing_right
 			else:
 				v_rect.left = e.was_dest.left
@@ -1579,7 +1580,7 @@ func _check_enemy_platform_hit(who: int) -> void:
 						e.was_v = e.v
 						if e.v_vel > DONT_FLAP_VEL:
 							do_enemy_scrape_sound = true
-							_emit(NO_SOUND, EV_ENEMY_SCRAPE, {"enemy": who, "ledge": i, "face": &"top", "speed": e.v_vel})
+							_emit(NO_SOUND, EV_ENEMY_SCRAPE, {"enemy": who, "egg": e.mode == FALLING, "ledge": i, "face": &"top", "speed": e.v_vel})
 						if e.v_vel > 0:
 							e.v_vel = -asr(e.v_vel, 1)
 						else:
@@ -1601,7 +1602,7 @@ func _check_enemy_platform_hit(who: int) -> void:
 						e.v = e.dest.top * 16
 						e.was_v = e.v
 						do_enemy_scrape_sound = true
-						_emit(NO_SOUND, EV_ENEMY_SCRAPE, {"enemy": who, "ledge": i, "face": &"bottom", "speed": e.v_vel})
+						_emit(NO_SOUND, EV_ENEMY_SCRAPE, {"enemy": who, "egg": e.mode == FALLING, "ledge": i, "face": &"bottom", "speed": e.v_vel})
 						if e.v_vel < 0:
 							e.v_vel = -asr(e.v_vel, 2)
 						else:
@@ -1622,7 +1623,7 @@ func _check_enemy_roof_collision(i: int) -> void:
 		e.dest.bottom += offset
 		e.v = e.dest.top * 16
 		do_enemy_scrape_sound = true
-		_emit(NO_SOUND, EV_ENEMY_SCRAPE, {"enemy": i, "ledge": -1, "face": &"roof", "speed": e.v_vel})
+		_emit(NO_SOUND, EV_ENEMY_SCRAPE, {"enemy": i, "egg": e.mode == FALLING, "ledge": -1, "face": &"roof", "speed": e.v_vel})
 		e.v_vel = -asr(e.v_vel, 2)
 	elif e.dest.top > LAVA_HEIGHT:
 		var was_egg: bool = e.mode == FALLING
