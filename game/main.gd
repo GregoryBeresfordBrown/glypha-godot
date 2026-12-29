@@ -49,6 +49,9 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_place)
 	_place()
 	_show_what_fits()
+	# Started with "play" after the engine's own arguments, a game begins at once.
+	if OS.get_cmdline_user_args().has("play"):
+		_new_game()
 
 
 func _physics_process(_delta: float) -> void:

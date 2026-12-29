@@ -2,15 +2,29 @@
 
 Glypha III rebuilt in Godot 4: the original's rules, number for number, with everything seen and heard made new.
 
-So far this holds the rules only. There is no game to play yet.
+It plays. The pictures and sounds are stand-ins: the original's pictures, and the sounds made for the C++ fork.
+
+## Play
+
+    godot --path .
+
+Arrow keys and space on a keyboard. On a touch screen the left half is a thumbstick and the right half flaps.
+
+For an iPhone or iPad, with Godot's export templates installed:
+
+    tools/ipad.sh [device id]
+
+It reads the signing team and bundle identifier from `local.env` (see the script).
 
 ## What is where
 
+- `game/`: the game around the rules. `main.gd` steps the rules, `classic_view.gd` draws them with the original's pictures, `sounds.gd` turns what happened into sounds, `touch_controls.gd` and `menus.gd` are what the player touches. The picture and the sounds only follow the rules, so each can be replaced.
 - `core/rules.gd`: the rules. No drawing, no sound, no input devices, no clock. Give it the keys held, thirty times a second, and read the state and the events back. `core/rect.gd` is its rectangle.
 - `reference/original/`: the rules of the original (kainjow/Glypha, see `COMMIT`), untouched.
 - `reference/recorder.cpp`: runs the original with no screen and no sound, lets a scripted player play, and writes a checksum of the whole state after every step.
 - `tests/traces/`: 36 games recorded that way, 204,376 steps.
 - `tests/run_traces.gd`: replays those games through `core/rules.gd` and compares every step.
+- `tests/shots.gd`: plays a game by script in the real window and saves pictures of it.
 
 ## Test
 
