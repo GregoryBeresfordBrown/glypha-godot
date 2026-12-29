@@ -4,7 +4,7 @@ Glypha III rebuilt in Godot 4: the original's rules, number for number, with eve
 
 ![A rider on a ledge and two masked birds in the hall](docs/hall.png)
 
-It plays. It has two looks, changed with the Look button: the original's pictures, and a look drawn anew: the hall at four times the size, and the rider, the beasts, the eye and the hand at eight times, in the original's poses. In it the lance has a point at both ends, since the rules let either end win, and the hand is a clawed hand of glowing rock that rises from the lava and drips. The sounds are the ones made for the C++ fork.
+It plays. Everything is drawn anew: the hall at four times the original's size, and the rider, the beasts, the eye and the hand at eight times, in the original's poses. The lance has a point at both ends, since the rules let either end win, and the hand is a clawed hand of glowing rock that rises from the lava and drips. The sounds are new too, built from noise and sine waves.
 
 ## Play
 
@@ -20,14 +20,14 @@ It reads the signing team and bundle identifier from `local.env` (see the script
 
 ## What is where
 
-- `game/`: the game around the rules. `main.gd` steps the rules, `classic_view.gd` and `hall_view.gd` are the two looks (`view.gd` is what they share), `sounds.gd` turns what happened into sounds, `touch_controls.gd` and `menus.gd` are what the player touches. The picture and the sounds only follow the rules, so each can be replaced.
+- `game/`: the game around the rules. `main.gd` steps the rules, `hall_view.gd` draws them (`hall_sprites.gd` the figures, `glide.gd` their way from one step to the next), `sounds.gd` turns what happened into sounds, `touch_controls.gd` and `menus.gd` are what the player touches. The picture and the sounds only follow the rules, so each can be replaced.
 - `core/rules.gd`: the rules. No drawing, no sound, no input devices, no clock. Give it the keys held, thirty times a second, and read the state and the events back. `core/rect.gd` is its rectangle.
 - `reference/original/`: the rules of the original (kainjow/Glypha, see `COMMIT`), untouched.
 - `reference/recorder.cpp`: runs the original with no screen and no sound, lets a scripted player play, and writes a checksum of the whole state after every step.
 - `tests/traces/`: 36 games recorded that way, 204,376 steps.
 - `tests/run_traces.gd`: replays those games through `core/rules.gd` and compares every step.
 - `tests/shots.gd`: plays a game by script in the real window and saves pictures of it.
-- `tools/draw-hall.py` and `tools/draw-sprites.py`: draw the new look's pictures (`assets/hall/`): the hall, and everything that moves. They are drawn by these scripts and nothing else, so change a script and run it again.
+- `tools/draw-hall.py` and `tools/draw-sprites.py`: draw the pictures (`assets/hall/`): the hall, and everything that moves. They are drawn by these scripts and nothing else, so change a script and run it again.
 
 ## Test
 

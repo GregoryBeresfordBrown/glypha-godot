@@ -3,13 +3,11 @@ extends Node
 ## times a second with what the player holds, and hands the result to the
 ## picture and the sounds.
 ##
-## The rules (core/rules.gd) know nothing of all this. The picture (a look:
-## classic_view.gd or hall_view.gd) and the sounds (sounds.gd) only follow
-## them, so either can be replaced without touching how the game plays.
+## The rules (core/rules.gd) know nothing of all this. The picture
+## (hall_view.gd) and the sounds (sounds.gd) only follow them, so either can
+## be replaced without touching how the game plays.
 
 const Rules := preload("res://core/rules.gd")
-const View := preload("res://game/view.gd")
-const ClassicView := preload("res://game/classic_view.gd")
 const HallView := preload("res://game/hall_view.gd")
 const Sounds := preload("res://game/sounds.gd")
 const TouchControls := preload("res://game/touch_controls.gd")
@@ -17,9 +15,6 @@ const Menus := preload("res://game/menus.gd")
 const Scores := preload("res://game/scores.gd")
 
 const GAME_SIZE := Vector2(640.0, 460.0)
-const SETTINGS := "user://settings.cfg"
-# The looks the game has: the original's pictures, and the hall drawn anew.
-const LOOKS: Array[String] = ["classic", "hall"]
 
 var _rules: Rules = null
 var _paused: bool = false
@@ -29,8 +24,7 @@ var _scores: Scores = Scores.new()
 # a bird halfway over the edge shows its other half at the other side, not in
 # the margin.
 var _frame: Control = Control.new()
-var _view: View = null
-var _look: String = LOOKS[0]
+var _view: HallView = HallView.new()
 var _sounds: Sounds = Sounds.new()
 var _controls: TouchControls = TouchControls.new()
 var _menus: Menus = Menus.new()
@@ -45,6 +39,7 @@ func _ready() -> void:
 
 	_frame.clip_contents = true
 	_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_frame.add_child(_view)
 	add_child(_frame)
 	add_child(_sounds)
 	var over_the_game: CanvasLayer = CanvasLayer.new()
@@ -54,17 +49,12 @@ func _ready() -> void:
 
 	_menus.play_pressed.connect(_new_game)
 	_menus.scores_pressed.connect(_show_or_hide_scores)
-	_menus.look_pressed.connect(_next_look)
 	_menus.pause_pressed.connect(_pause)
 	_menus.resume_pressed.connect(_resume)
 	_menus.end_pressed.connect(_end_game)
 
-	var settings: ConfigFile = ConfigFile.new()
-	if settings.load(SETTINGS) == OK:
-		_look = str(settings.get_value("game", "look", _look))
-	_set_look(_look)
-
 	get_viewport().size_changed.connect(_place)
+	_place()
 	_show_what_fits()
 	# Started with "play" after the engine's own arguments, a game begins at once.
 	if OS.get_cmdline_user_args().has("play"):
@@ -155,30 +145,6 @@ func _show_or_hide_scores() -> void:
 		_view.hide_scores()
 	else:
 		_view.show_scores(_scores.rows, -1)
-
-
-# The next look, kept for the next time the game is opened.
-func _next_look() -> void:
-	_set_look(LOOKS[(LOOKS.find(_look) + 1) % LOOKS.size()])
-	var settings: ConfigFile = ConfigFile.new()
-	settings.set_value("game", "look", _look)
-	settings.save(SETTINGS)
-
-
-# Puts up the picture of a look in place of the one that was there, as it was:
-# the same game, the wall as far down.
-func _set_look(look: String) -> void:
-	_look = look if look in LOOKS else LOOKS[0]
-	var was: View = _view
-	_view = HallView.new() if _look == "hall" else ClassicView.new()
-	_view.rules = _rules
-	_frame.add_child(_view)
-	if was != null:
-		if was.scores_shown():
-			_view.show_scores(was.score_rows, was.score_marked)
-			_view.wall_open = was.wall_open
-		was.queue_free()
-	_place()
 
 
 func _pause() -> void:

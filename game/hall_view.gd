@@ -1,10 +1,10 @@
 extends "res://game/view.gd"
-## The game drawn anew: a hall four times as fine as the original's
+## The picture of the game: a hall four times as fine as the original's
 ## (tools/draw-hall.py draws it) and in it the rider, the beasts, the eye and
 ## the hand eight times as fine (tools/draw-sprites.py). The layout and every
 ## pose are the original's to the pixel.
 ##
-## The rules step thirty times a second; this look draws as often as the
+## The rules step thirty times a second; this draws as often as the
 ## screen shows a picture, each figure on its way from one step to the next.
 
 const Sprites := preload("res://game/hall_sprites.gd")

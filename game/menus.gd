@@ -6,7 +6,6 @@ const Look := preload("res://game/look.gd")
 
 signal play_pressed
 signal scores_pressed
-signal look_pressed
 signal pause_pressed
 signal resume_pressed
 signal end_pressed
@@ -32,7 +31,6 @@ func _ready() -> void:
 	_menu.add_theme_constant_override(&"separation", 12)
 	_menu.add_child(_button("Play", true, play_pressed))
 	_menu.add_child(_button("Scores", false, scores_pressed))
-	_menu.add_child(_button("Look", false, look_pressed))
 	add_child(_menu)
 
 	_pause_button.custom_minimum_size = Vector2(PAUSE_SIZE, PAUSE_SIZE)

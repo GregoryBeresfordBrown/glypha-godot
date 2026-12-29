@@ -2,10 +2,9 @@ extends SceneTree
 ## Plays the game by script in its real window and saves pictures of it, to
 ## look at what it draws.
 ##
-##   godot --path <project> --script tests/shots.gd -- <folder> [touch] [hall]
+##   godot --path <project> --script tests/shots.gd -- <folder> [touch]
 ##
 ## With "touch" the script plays through the touch controls and not the keys.
-## With "hall" the game wears its new look.
 ## The sound is off and time runs eight times as fast.
 
 const Rules := preload("res://core/rules.gd")
@@ -17,7 +16,6 @@ const GIVE_UP_AFTER := 3000
 var _main: Node = null
 var _folder: String = ""
 var _touch: bool = false
-var _look: String = "classic"
 var _step: int = -1
 var _held: int = 0
 var _ending: bool = false
@@ -36,7 +34,6 @@ func _initialize() -> void:
 	var scores: RefCounted = _main.get("_scores")
 	scores.set("path", "user://scores-of-the-test.json")
 	(scores.get("rows") as Array).clear()
-	_look = "hall" if args.has("hall") else "classic"
 
 
 func _physics_process(_delta: float) -> bool:
@@ -44,7 +41,6 @@ func _physics_process(_delta: float) -> bool:
 	if _ending:
 		return false
 	if _step == 0:
-		_main.call("_set_look", _look)
 		_shoot("menu")
 	elif _step == 1:
 		_main.call("_new_game")

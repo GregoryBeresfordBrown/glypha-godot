@@ -1,5 +1,5 @@
 extends RefCounted
-## The best games, written where the wall was. The same in every look.
+## The best games, written where the wall was.
 
 const Look := preload("res://game/look.gd")
 

@@ -1,8 +1,10 @@
 extends Node2D
-## What every look of the game has in common: the rules it shows, its own
-## count of time, and the wall in the middle that sinks to show the scores.
+## What the picture of the game keeps track of, apart from drawing: the rules
+## it shows, its own count of time, and the wall in the middle that sinks to
+## show the scores.
 ##
-## A look is a script that extends this one and draws. It only reads the rules.
+## The picture itself is a script that extends this one and draws
+## (hall_view.gd). It only reads the rules.
 
 const Rules := preload("res://core/rules.gd")
 const Glide := preload("res://game/glide.gd")
@@ -20,7 +22,7 @@ var wall_open: int = 0  # rows of the wall that have sunk
 var score_rows: Array[Dictionary] = []
 var score_marked: int = -1
 
-## Where things were a step ago, for a look that draws them on their way.
+## Where things were a step ago, to draw them on their way.
 var glide: Glide = Glide.new()
 
 var _wall_goal: int = 0
@@ -62,12 +64,12 @@ func playing() -> bool:
 	return rules != null and rules.playing
 
 
-## Draws everything again. A look with layers of its own adds them here.
+## Draws everything again. A picture with layers of its own adds them here.
 func redraw() -> void:
 	queue_redraw()
 
 
-## A layer over what the look itself draws, drawn by `draw_it` (which gets the
+## A layer over what the picture itself draws, drawn by `draw_it` (which gets the
 ## layer to draw on). Layers lie in the order they are added.
 func add_layer(draw_it: Callable, filter: CanvasItem.TextureFilter) -> Node2D:
 	var layer: Node2D = Node2D.new()
