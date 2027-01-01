@@ -75,6 +75,7 @@ func _physics_process(_delta: float) -> void:
 		_rules.step(_fresh(_held()))
 		_sounds.play_events(_rules.events)
 		_sounds.follow_the_feet(_rules.player)
+		_view.show_points(_rules.events)
 		if not _rules.playing:
 			_game_over()
 	_view.tick()

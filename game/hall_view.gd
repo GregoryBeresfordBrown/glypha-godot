@@ -67,6 +67,18 @@ const LEVEL_END := 405.0
 const NUMBERS_LINE := 452.6
 const NUMBERS_SIZE := 10
 
+# Points won float up from where they were won, small, and fade.
+const POINTS_SIZE := 8
+const POINTS_LAST := 0.9  # seconds
+const POINTS_RISE := 15.0
+const POINTS_APART := 9.0  # between two won at the same place and time
+
+class Points:
+	var text: String = ""
+	var at: Vector2 = Vector2.ZERO  # the middle of it
+	var born: float = 0.0
+
+
 # A bubble on the lava.
 class Bubble:
 	var at: float = 0.0  # where along the lava
@@ -79,6 +91,7 @@ class Bubble:
 
 var _time: float = 0.0  # seconds, for what moves by itself
 var _bubbles: Array[Bubble] = []
+var _points: Array[Points] = []
 var _next_bubble: float = 0.0
 var _next_simmer: float = 0.0
 var _drips: Array[Vector3] = []  # each: where it is (x, y) and how fast it falls (z)
@@ -94,6 +107,7 @@ var _sprites: Node2D = null
 var _front: Node2D = null
 var _lava: Node2D = null
 var _top: Node2D = null
+var _won: Node2D = null
 
 
 func _init() -> void:
@@ -104,6 +118,7 @@ func _init() -> void:
 	_lava = add_layer(_draw_lava, CanvasItem.TEXTURE_FILTER_LINEAR)
 	_lava.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	_top = add_layer(_draw_top, CanvasItem.TEXTURE_FILTER_LINEAR)
+	_won = add_layer(_draw_points, CanvasItem.TEXTURE_FILTER_LINEAR)
 
 
 func _process(delta: float) -> void:
@@ -123,8 +138,50 @@ func _process(delta: float) -> void:
 		_bubbles.append(_new_bubble(SIMMER_SIZE, SIMMER_SWELL, _chance.randf_range(SIMMER.x, SIMMER.y), 0.8))
 		_next_simmer = _time + _chance.randf_range(SIMMER_EVERY.x, SIMMER_EVERY.y)
 	_bubbles = _bubbles.filter(func(bubble: Bubble) -> bool: return _time - bubble.born < bubble.swell + 0.7)
+	_points = _points.filter(func(won: Points) -> bool: return _time - won.born < POINTS_LAST)
 	_flames.queue_redraw()
 	_lava.queue_redraw()
+	_won.queue_redraw()
+
+
+## Shows the points a step of the rules gave, where they were won.
+func show_points(events: Array[Dictionary]) -> void:
+	for event: Dictionary in events:
+		match event["kind"]:
+			Rules.EV_ENEMY_KILLED:
+				var egg: Rect2 = glide.whole(rules.enemies[event["enemy"]].dest)
+				_win(str(event["points"]), egg.get_center() - Vector2(0.0, 14.0))
+			Rules.EV_EGG_CAUGHT:
+				_win(str(event["points"]), Vector2(event["left"] + 12.0, event["top"] - 2.0))
+			Rules.EV_EYE_KILLED:
+				var rider: Rect2 = glide.whole(rules.player.dest)
+				_win(str(event["points"]), Vector2(rider.get_center().x, rider.position.y - 4.0))
+			Rules.EV_EXTRA_LIFE:
+				_win("+1", Vector2(LIVES_END - 4.0, NUMBERS_LINE - 34.0))
+
+
+func _win(text: String, at: Vector2) -> void:
+	var won: Points = Points.new()
+	won.text = text
+	won.at = Vector2(clampf(at.x, 16.0, SIZE.x - 16.0), maxf(at.y, POINTS_RISE + 10.0))
+	won.born = _time
+	for other: Points in _points:
+		if _time - other.born < 0.3 and absf(other.at.x - won.at.x) < 22.0 and absf(other.at.y - won.at.y) < POINTS_APART:
+			won.at.y = other.at.y + POINTS_APART
+	_points.append(won)
+
+
+func _draw_points(on: Node2D) -> void:
+	var font: Font = Look.font()
+	for won: Points in _points:
+		var age: float = (_time - won.born) / POINTS_LAST
+		# It rises fast, then slower, and fades in its second half.
+		var up: float = (1.0 - (1.0 - age) * (1.0 - age)) * POINTS_RISE
+		var seen: float = clampf(2.0 - 2.0 * age, 0.0, 1.0) * 0.9
+		var wide: float = font.get_string_size(won.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, POINTS_SIZE).x
+		var start: Vector2 = won.at - Vector2(wide / 2.0, up)
+		on.draw_string_outline(font, start, won.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, POINTS_SIZE, 2, Color(Look.INK, seen * 0.7))
+		on.draw_string(font, start, won.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, POINTS_SIZE, Color(Look.SAND, seen))
 
 
 func redraw() -> void:

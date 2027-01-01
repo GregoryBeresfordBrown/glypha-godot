@@ -49,7 +49,7 @@ func follow_the_clock() -> void:
 ## `now`, the box the rules give it. `what` is &"player", &"hand", &"eye" or
 ## the number of an enemy.
 func box(what: Variant, now: Rect) -> Rect2:
-	var at: Rect2 = _box(now)
+	var at: Rect2 = whole(now)
 	if not _before.has(what) or not _now.has(what):
 		return at
 	var was: Array = _before[what]
@@ -72,8 +72,9 @@ func box(what: Variant, now: Rect) -> Rect2:
 
 
 func _keep(what: Variant, dest: Rect, mode: int) -> void:
-	_now[what] = [_box(dest), mode]
+	_now[what] = [whole(dest), mode]
 
 
-static func _box(rect: Rect) -> Rect2:
+## A box of the rules as the picture measures it.
+static func whole(rect: Rect) -> Rect2:
 	return Rect2(rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top)
