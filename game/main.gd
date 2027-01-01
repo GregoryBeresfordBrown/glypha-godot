@@ -21,12 +21,9 @@ const TOP_ENTRY_FROM := 5
 # And while he waits there, the birds gather in the middle of the hall, so
 # that he has the height when he moves.
 const BIRDS_GATHER_IN_THE_MIDDLE := true
-# Where a game with "Many birds" starts: wave 11, the first with eight at once.
-const MANY_BIRDS_LEVEL := 10
 
 var _rules: Rules = null
 var _paused: bool = false
-var _trying: bool = false  # a game started with many birds: it leaves no score
 var _stale: int = 0  # keys held since the rider was struck down: they count again once let go
 var _scores: Scores = Scores.new()
 
@@ -58,7 +55,6 @@ func _ready() -> void:
 	over_the_game.add_child(_menus)
 
 	_menus.play_pressed.connect(_new_game)
-	_menus.many_birds_pressed.connect(_new_game.bind(MANY_BIRDS_LEVEL))
 	_menus.scores_pressed.connect(_show_or_hide_scores)
 	_menus.pause_pressed.connect(_pause)
 	_menus.resume_pressed.connect(_resume)
@@ -138,15 +134,14 @@ func _held() -> int:
 	return held
 
 
-func _new_game(level: int = 0) -> void:
+func _new_game() -> void:
 	# A new set of rules for every game: nothing is left over from the last.
 	_rules = Rules.new()
 	_rules.seed_random(randi())
 	_rules.top_entry_from = TOP_ENTRY_FROM
 	_rules.birds_gather_in_the_middle = BIRDS_GATHER_IN_THE_MIDDLE
-	_rules.start_at_level(level)
+	_rules.new_game()
 	_stale = 0
-	_trying = level > 0
 	_view.rules = _rules
 	_view.hide_scores()
 	_sounds.play_events(_rules.events)
@@ -155,7 +150,7 @@ func _new_game(level: int = 0) -> void:
 
 
 func _game_over() -> void:
-	var place: int = -1 if _trying else _scores.add(_rules.score, _rules.level_on + 1)
+	var place: int = _scores.add(_rules.score, _rules.level_on + 1)
 	_view.show_scores(_scores.rows, place)
 	_show_what_fits()
 

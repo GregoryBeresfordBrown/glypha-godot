@@ -6,7 +6,6 @@ const Look := preload("res://game/look.gd")
 const Credits := preload("res://game/credits.gd")
 
 signal play_pressed
-signal many_birds_pressed
 signal scores_pressed
 signal pause_pressed
 signal resume_pressed
@@ -37,8 +36,6 @@ func _ready() -> void:
 	_menu.add_child(_button("Play", true, play_pressed.emit))
 	_menu.add_child(_button("Scores", false, scores_pressed.emit))
 	_menu.add_child(_button("Credits", false, show_credits))
-	# For trying things out: a game that starts where the hall is full.
-	_menu.add_child(_button("Many birds", false, many_birds_pressed.emit))
 	add_child(_menu)
 
 	_pause_button.custom_minimum_size = Vector2(PAUSE_SIZE, PAUSE_SIZE)
