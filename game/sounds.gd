@@ -31,6 +31,7 @@ const ENEMY_FLAP_PITCHES := Vector2(0.93, 1.07)
 # A footstep is a landing in small: the same sound, softer, and the two feet
 # do not sound alike.
 const FOOTSTEP_VOLUME := 0.5
+const STRIDES: Array[int] = [4, 7]  # the rider's pictures with the legs apart, to the right and to the left
 const FOOT_PITCHES := Vector2(1.08, 0.92)
 # An egg that lands this fast (sixteenths of a pixel a step) knocks at full
 # volume, a slower one softer.
@@ -40,6 +41,7 @@ const WALL_FADE := 0.2  # seconds the wall's grind takes to die away
 var _voices: Array[AudioStreamPlayer] = []
 var _next_voice: int = 0
 var _second_foot: bool = false
+var _striding: bool = false
 var _wall: AudioStreamPlayer = AudioStreamPlayer.new()
 var _wall_held: bool = false
 
@@ -71,8 +73,7 @@ func play_events(events: Array[Dictionary]) -> void:
 			Rules.EV_GAME_OVER:
 				_play(MUSIC)
 			Rules.EV_PLAYER_STEP:
-				_play(GRATE, FOOTSTEP_VOLUME, FOOT_PITCHES.y if _second_foot else FOOT_PITCHES.x)
-				_second_foot = not _second_foot
+				pass  # heard when the legs are seen to do it: follow_the_feet()
 			Rules.EV_PLAYER_SKID:
 				pass  # no sound yet: the skid tried so far was wrong
 			Rules.EV_PLAYER_LANDED, Rules.EV_PLAYER_HIT_LEDGE, Rules.EV_PLAYER_HIT_ROOF:
@@ -106,6 +107,17 @@ func play_events(events: Array[Dictionary]) -> void:
 		_play(FLAP2, ENEMY_FLAP_VOLUME, randf_range(ENEMY_FLAP_PITCHES.x, ENEMY_FLAP_PITCHES.y))
 	if egg_knock > 0.0:
 		_play(EGG, egg_knock)
+
+
+## A footstep for every stride the picture shows, from the first. (The
+## original's walking sound waits until the rider is at full speed, so the
+## first stride would be silent.) Call it after every step of the rules.
+func follow_the_feet(player: Rules.PlayerState) -> void:
+	var strides: bool = player.mode == Rules.WALKING and player.src_num in STRIDES
+	if strides and not _striding:
+		_play(GRATE, FOOTSTEP_VOLUME, FOOT_PITCHES.y if _second_foot else FOOT_PITCHES.x)
+		_second_foot = not _second_foot
+	_striding = strides
 
 
 ## The wall grinds for as long as it is held, then dies away.
