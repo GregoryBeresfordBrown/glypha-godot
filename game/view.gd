@@ -21,6 +21,8 @@ var ticks: int = 0  # steps of time, for what only decorates
 var wall_open: int = 0  # rows of the wall that have sunk
 var score_rows: Array[Dictionary] = []
 var score_marked: int = -1
+var result: Dictionary = {}  # the game just played, {"score", "level"}, or empty
+var result_age: int = 0  # steps it has been shown
 
 ## Where things were a step ago, to draw them on their way.
 var glide: Glide = Glide.new()
@@ -31,6 +33,7 @@ var _wall_goal: int = 0
 ## One step of time. Called thirty times a second, after the rules' step.
 func tick() -> void:
 	ticks += 1
+	result_age += 1
 	glide.step(rules)
 	if wall_open < _wall_goal:
 		wall_open = mini(wall_open + WALL_SPEED, _wall_goal)
@@ -38,10 +41,12 @@ func tick() -> void:
 
 
 ## Sinks the wall to show the scores, best first. `marked` is the row of the
-## game just played, or -1.
-func show_scores(rows: Array[Dictionary], marked: int) -> void:
+## game just played, or -1. `played` is that game, to show how it ended.
+func show_scores(rows: Array[Dictionary], marked: int, played: Dictionary = {}) -> void:
 	score_rows = rows
 	score_marked = marked
+	result = played
+	result_age = 0
 	_wall_goal = int(WALL.size.y)
 
 
@@ -49,6 +54,7 @@ func show_scores(rows: Array[Dictionary], marked: int) -> void:
 func hide_scores() -> void:
 	_wall_goal = 0
 	wall_open = 0
+	result = {}
 	redraw()
 
 

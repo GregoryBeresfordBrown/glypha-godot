@@ -279,7 +279,10 @@ func _draw_drip(on: Node2D, drip: Vector3) -> void:
 # the obelisks.
 func _draw_front(on: Node2D) -> void:
 	if wall_open > 0:
-		ScoreBoard.draw(on, WALL, score_rows, score_marked)
+		if result.is_empty():
+			ScoreBoard.draw(on, WALL, score_rows, score_marked)
+		else:
+			ScoreBoard.draw_result(on, WALL, score_rows, score_marked, result, result_age)
 		var standing: float = WALL.size.y - wall_open
 		if standing > 0.0:
 			var fine: float = DOOR.get_width() / WALL.size.x

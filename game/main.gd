@@ -153,7 +153,7 @@ func _new_game() -> void:
 
 func _game_over() -> void:
 	var place: int = _scores.add(_rules.score, _rules.level_on + 1)
-	_view.show_scores(_scores.rows, place)
+	_view.show_scores(_scores.rows, place, {"score": _rules.score, "level": _rules.level_on + 1})
 	_show_what_fits()
 
 
@@ -166,7 +166,8 @@ func _end_game() -> void:
 
 
 func _show_or_hide_scores() -> void:
-	if _view.scores_shown():
+	# After a game its result is there first, and the whole list behind it.
+	if _view.scores_shown() and _view.result.is_empty():
 		_view.hide_scores()
 	else:
 		_view.show_scores(_scores.rows, -1)
