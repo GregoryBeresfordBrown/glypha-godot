@@ -24,6 +24,12 @@ sed -e "s/@TEAM@/$TEAM/" -e "s/@BUNDLE@/$BUNDLE/" tools/export_presets.template.
 mkdir -p build/ios
 godot --headless --path . --export-release iOS build/ios/Glypha.ipa
 
+# Godot writes an empty reason for asking for the camera, the microphone and
+# the photos. The game asks for none of them, and Apple refuses an empty one.
+for KEY in NSCameraUsageDescription NSMicrophoneUsageDescription NSPhotoLibraryUsageDescription; do
+  plutil -remove $KEY build/ios/Glypha/Glypha-Info.plist
+done
+
 # Built for the device itself when one is named, so that Xcode can put it in
 # the signing profile. A new bundle identifier needs Xcode's account, which it
 # cannot reach while the Mac's screen is locked.
