@@ -73,6 +73,9 @@ const TOP_ENTRIES: Array[int] = [200, 392]
 # The height the birds gather at meanwhile (see birds_gather_in_the_middle):
 # the one of the original's four patrol heights that lies over the middle ledges.
 const GATHER_ALT := 245 * 16
+# After a bounce a bird and the rider are still touching for a moment. For so
+# many steps that is the same touch (see judge_at_the_touch).
+const SAME_TOUCH := 10
 const DONT_FLAP_VEL := 8
 
 const LIGHTNING_DELAY := 1.0 / 25.0
@@ -296,6 +299,13 @@ var top_entry_from: int = 0
 ## the screen often enough to pick a new height, as ever. false: each keeps
 ## the height it patrols at, as in the original.
 var birds_gather_in_the_middle: bool = false
+## Ours, not the original's. The original moves the rider, holds him against
+## where the birds were before their own move, and only then moves them. Who is
+## the higher is then off by what a bird moves in a step, and by how deep into
+## each other the two are when the step ends. With this the rider and the birds
+## move together, and the higher is the one who was it at the moment they first
+## touched. false: as in the original.
+var judge_at_the_touch: bool = false
 var num_ledges: int = 0  # the first num_ledges of platform_rects are there this level
 var level_on: int = 0  # 0 for the first level
 var lives_left: int = 0
@@ -329,6 +339,12 @@ var grab_zone: Rect = Rect.new()
 
 var _random_state: int = 0
 var _classic_sounds: PackedInt32Array = PackedInt32Array()
+# For judge_at_the_touch: where the rider and the birds were when the step
+# began, and for how many steps a bounce off each bird still counts as the
+# same touch.
+var _rider_was: Rect = Rect.new()
+var _birds_were: Array[Rect] = []
+var _bounced: PackedInt32Array = PackedInt32Array()
 
 
 # The original's constructor: the tables, and what a new game does not set.
@@ -374,6 +390,8 @@ func _init() -> void:
 
 	for i: int in MAX_ENEMIES:
 		enemies.append(EnemyState.new())
+		_birds_were.append(Rect.new())
+		_bounced.append(0)
 	for i: int in NUM_LIGHTNING_PTS:
 		left_lightning_pts.append(Vector2i.ZERO)
 		right_lightning_pts.append(Vector2i.ZERO)
@@ -627,8 +645,12 @@ func _emit(sound: int, kind: StringName, details: Dictionary = {}) -> void:
 
 func _update() -> void:
 	if playing:
+		if judge_at_the_touch:
+			_note_where_all_are()
 		_move_player()
 		_move_enemies()
+		if judge_at_the_touch:
+			_check_touches()
 		_handle_hand()
 		_handle_eye()
 		_get_player_input()
@@ -1924,11 +1946,11 @@ func _handle_egg_enemy(i: int) -> void:
 			_set_enemy_attributes(i)
 
 
-func _resolve_enemy_player_hit(i: int) -> void:
+# `diff` says by how much the player is the higher, in pixels.
+func _resolve_enemy_player_hit(i: int, diff: int) -> void:
 	var e: EnemyState = enemies[i]
 	var p: PlayerState = player
 	var was_vel: int
-	var diff: int
 	var h: int
 	var v: int
 
@@ -1940,8 +1962,6 @@ func _resolve_enemy_player_hit(i: int) -> void:
 		_emit(SOUND_BONUS, EV_EGG_CAUGHT, {"enemy": i, "points": 500, "left": e.dest.left, "top": e.dest.top})
 		_init_enemy(i, true)
 	else:
-		diff = (e.dest.top + 25) - (p.dest.top + 19)
-
 		if diff < -2:  # player is bested
 			if lightning_count == 0:
 				_do_lightning(p.dest.left + 24, p.dest.bottom - 24, 6)
@@ -2003,7 +2023,13 @@ func _resolve_enemy_player_hit(i: int) -> void:
 		e.v_vel = was_vel
 
 
+func _player_is_higher_by(i: int) -> int:
+	return (enemies[i].dest.top + 25) - (player.dest.top + 19)
+
+
 func _check_player_enemy_collision() -> void:
+	if judge_at_the_touch:
+		return  # _check_touches() does it, once the birds have moved too
 	var play_test := Rect.new()
 	var wrap_test := Rect.new()
 
@@ -2017,10 +2043,88 @@ func _check_player_enemy_collision() -> void:
 		var e: EnemyState = enemies[i]
 		if e.mode != IDLE and e.mode != DEAD_AND_GONE:
 			if play_test.sect(e.dest):
-				_resolve_enemy_player_hit(i)
+				_resolve_enemy_player_hit(i, _player_is_higher_by(i))
 			elif player.wrapping:
 				if wrap_test.sect(e.dest):
-					_resolve_enemy_player_hit(i)
+					_resolve_enemy_player_hit(i, _player_is_higher_by(i))
+
+
+# ---- Ours: judge_at_the_touch ----
+
+
+func _note_where_all_are() -> void:
+	_rider_was.copy_from(player.dest)
+	for i: int in num_enemies:
+		_birds_were[i].copy_from(enemies[i].dest)
+
+
+# The place of _check_player_enemy_collision() when judge_at_the_touch is on.
+func _check_touches() -> void:
+	for i: int in num_enemies:
+		var e: EnemyState = enemies[i]
+		_bounced[i] = maxi(_bounced[i] - 1, 0)
+		if player.mode != FLYING and player.mode != WALKING:
+			continue  # he may be struck down by the bird before this one
+		if e.mode == IDLE or e.mode == DEAD_AND_GONE:
+			continue
+		var touched: float = _first_touch(i, 0)
+		if touched < 0.0 and player.wrapping:
+			touched = _first_touch(i, player.wrap_dest.left - player.dest.left)
+		if touched < 0.0:
+			_bounced[i] = 0  # they are apart: the next touch is a new one
+		elif _bounced[i] == 0:
+			# How high each was then, on its way from the one place to the other.
+			var to_go: float = 1.0 - touched
+			var rider_top: float = player.dest.top - to_go * _move_between(_rider_was, player.dest).y
+			var bird_top: float = e.dest.top - to_go * _move_between(_birds_were[i], e.dest).y
+			var before: int = events.size()
+			_resolve_enemy_player_hit(i, roundi((bird_top + 25.0) - (rider_top + 19.0)))
+			if events.size() > before and events[before]["kind"] == EV_JOUST_DRAW:
+				_bounced[i] = SAME_TOUCH
+
+
+# When in this step the rider, seen `aside` pixels beside where he is, and a
+# bird first overlap: 0.0 at its start, 1.0 at its end, -1.0 if they don't.
+# Both move in a straight line from where they were to where they are.
+func _first_touch(i: int, aside: int) -> float:
+	var bird: Rect = enemies[i].dest
+	var box := Rect.new()
+	box.copy_from(player.dest)
+	box.inset(8, 8)
+	box.offset_by(aside, 0)
+	var rider_move: Vector2i = _move_between(_rider_was, player.dest)
+	var bird_move: Vector2i = _move_between(_birds_were[i], bird)
+	# The bird seen from the rider: where it was, and its way to where it is.
+	var way: Vector2i = bird_move - rider_move
+	var starts: float = 0.0
+	var ends: float = 1.0
+	# Along each axis: how far the bird has to go to touch him, and to be past.
+	for axis: int in 2:
+		var now_to_touch: int = box.left - bird.right if axis == 0 else box.top - bird.bottom
+		var now_to_leave: int = box.right - bird.left if axis == 0 else box.bottom - bird.top
+		var along: int = way[axis]
+		if along == 0:
+			if now_to_touch >= 0 or now_to_leave <= 0:
+				return -1.0
+			continue
+		var one: float = 1.0 + float(now_to_touch) / along
+		var other: float = 1.0 + float(now_to_leave) / along
+		starts = maxf(starts, minf(one, other))
+		ends = minf(ends, maxf(one, other))
+	return starts if starts < ends else -1.0
+
+
+# How far something moved in this step. What was put elsewhere, or became
+# something of another size, did not move there: it is where it is.
+static func _move_between(was: Rect, is_now: Rect) -> Vector2i:
+	if was.width() != is_now.width() or was.height() != is_now.height():
+		return Vector2i.ZERO
+	var move := Vector2i(is_now.left - was.left, is_now.top - was.top)
+	if move.x > 320:  # over the edge and in at the other side
+		move.x -= 640
+	elif move.x < -320:
+		move.x += 640
+	return move if absi(move.x) <= 48 and absi(move.y) <= 48 else Vector2i.ZERO
 
 
 func _init_eye() -> void:

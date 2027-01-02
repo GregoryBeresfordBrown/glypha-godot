@@ -1,11 +1,12 @@
 extends SceneTree
 ## The rules that are ours, not the original's (core/rules.gd): where a rider
 ## comes back after a death when many birds are in play (top_entry_from), and
-## where the birds go while he waits there (birds_gather_in_the_middle).
+## where the birds go while he waits there (birds_gather_in_the_middle), and who wins
+## a duel (judge_at_the_touch).
 ##
 ##     godot --headless --path . --script tests/our_rules.gd
 ##
-## With both off the rules are the original's, which tests/run_traces.gd
+## With all off the rules are the original's, which tests/run_traces.gd
 ## proves.
 
 const Rules := preload("res://core/rules.gd")
@@ -67,8 +68,57 @@ func _init() -> void:
 	_check("the rule off: the birds stay up under him", _highest_bird_after_a_wait(false) < 120)
 	_check("gathering: none is left in the upper half of the hall", _highest_bird_after_a_wait(true) > 200)
 
+	# A bird that shoots up past the rider, lower when they touch and higher
+	# when the step ends; and one that drops past him.
+	_check("the rule off: the bird wins that shot up after the touch", _duel(false, 10, 0, -400, 0) == Rules.EV_PLAYER_KILLED)
+	_check("at the touch: the rider wins, who was the higher then", _duel(true, 10, 0, -400, 0) == Rules.EV_ENEMY_KILLED)
+	_check("the rule off: the rider wins when the bird drops after it", _duel(false, -16, 0, 400, 0) == Rules.EV_ENEMY_KILLED)
+	_check("at the touch: the bird wins, who was the higher then", _duel(true, -16, 0, 400, 0) == Rules.EV_PLAYER_KILLED)
+	_check("at the touch: level is a bounce", _duel(true, -6, 0, 0, 0) == Rules.EV_JOUST_DRAW)
+	_check("a bounce is not judged again at once", _duel(true, -6, 0, 0, 6) == Rules.EV_JOUST_DRAW)
+	_check("across the edge of the screen too", _duel(true, 10, 616, -400, 0) == Rules.EV_ENEMY_KILLED)
+
 	print("OK" if _failed == 0 else "FAILED: %d" % _failed)
 	quit(1 if _failed > 0 else 0)
+
+
+# A bird flies at a rider in the air from the right, `below` pixels lower by its
+# box and with the upward or downward speed given. Says how their first touch
+# ended, or the last thing that came of it if `after` more steps are looked at.
+func _duel(at_the_touch: bool, below: int, left: int, bird_v_vel: int, after: int) -> StringName:
+	var rules: Rules = _hall_with(1, 0)
+	rules.judge_at_the_touch = at_the_touch
+	var p: Rules.PlayerState = rules.player
+	var x: int = left if left > 0 else 200
+	p.mode = Rules.FLYING
+	p.dest.set_to(x, 320, x + 48, 357)
+	p.was_dest.copy_from(p.dest)
+	p.h = x * 16
+	p.v = 320 * 16
+	p.was_h = p.h
+	p.was_v = p.v
+	p.h_vel = 0
+	var e: Rules.EnemyState = rules.enemies[0]
+	var bird_left: int = (x + 48 - 16 + 1) % 640
+	e.dest.set_to(bird_left, 320 + below, bird_left + 64, 360 + below)
+	e.was_dest.copy_from(e.dest)
+	e.h = e.dest.left * 16
+	e.v = e.dest.top * 16
+	e.h_vel = -96
+	e.facing_right = false
+	e.v_vel = bird_v_vel
+	var last: StringName = &""
+	var left_to_see: int = after
+	for step: int in 12:
+		rules.step(0)
+		for event: Dictionary in rules.events:
+			if event["kind"] in [Rules.EV_ENEMY_KILLED, Rules.EV_PLAYER_KILLED, Rules.EV_JOUST_DRAW]:
+				last = event["kind"]
+		if last != &"":
+			if left_to_see == 0:
+				return last
+			left_to_see -= 1
+	return last
 
 
 # A rider waits at the top for 200 steps over five birds that patrol right

@@ -15,12 +15,14 @@ const Menus := preload("res://game/menus.gd")
 const Scores := preload("res://game/scores.gd")
 
 const GAME_SIZE := Vector2(640.0, 460.0)
-# Two rules are not the original's. With this many birds in play, a rider who
+# Three rules are not the original's. With this many birds in play, a rider who
 # lost a life comes back at the top of the hall, above them.
 const TOP_ENTRY_FROM := 5
 # And while he waits there, the birds gather in the middle of the hall, so
 # that he has the height when he moves.
 const BIRDS_GATHER_IN_THE_MIDDLE := true
+# Who wins a duel is judged at the moment the two first touch.
+const JUDGE_AT_THE_TOUCH := true
 
 var _rules: Rules = null
 var _paused: bool = false
@@ -142,6 +144,7 @@ func _new_game() -> void:
 	_rules.seed_random(randi())
 	_rules.top_entry_from = TOP_ENTRY_FROM
 	_rules.birds_gather_in_the_middle = BIRDS_GATHER_IN_THE_MIDDLE
+	_rules.judge_at_the_touch = JUDGE_AT_THE_TOUCH
 	_rules.new_game()
 	_stale = 0
 	_view.rules = _rules

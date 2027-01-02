@@ -6,7 +6,7 @@ Glypha III rebuilt in Godot 4: the original's rules, number for number, with eve
 
 It plays. Everything is drawn anew: the hall at four times the original's size, and the rider, the beasts, the eye and the hand at eight times, in the original's poses. The lance has a point at both ends, since the rules let either end win, and the hand is a clawed hand of glowing rock that rises from the lava and drips. The sounds are new too, built from noise and sine waves.
 
-Two rules are ours, to try. In the original a rider who lost a life comes back on a ledge, under whatever is in the air by then, and late in the game that is rarely survived. Here, with five birds or more in play, he comes back at the top of the hall, on a perch let down for him, above them all. And while he waits there the birds gather in the middle of the hall, so that he has the height when he moves. Each is one value in the rules (`top_entry_from` and `birds_gather_in_the_middle`, off for the original's way) that the game sets in `game/main.gd`.
+Three rules are ours, to try. In the original a rider who lost a life comes back on a ledge, under whatever is in the air by then, and late in the game that is rarely survived. Here, with five birds or more in play, he comes back at the top of the hall, on a perch let down for him, above them all. And while he waits there the birds gather in the middle of the hall, so that he has the height when he moves. The third is about who wins a duel. The original holds the rider against where a bird was before its own move, which gives about one duel in twelve to another than the higher at the moment they touched. Here it is judged at that moment. Each is one value in the rules (`top_entry_from`, `birds_gather_in_the_middle` and `judge_at_the_touch`, off for the original's way) that the game sets in `game/main.gd`.
 
 A scripted player that is no good at the game (`tools/try_rules.gd`, 300 games from wave 11 for each line) lost this share of its lives within five seconds of coming back:
 
@@ -36,7 +36,7 @@ It reads the signing team and bundle identifier from `local.env` (see the script
 - `reference/recorder.cpp`: runs the original with no screen and no sound, lets a scripted player play, and writes a checksum of the whole state after every step.
 - `tests/traces/`: 36 games recorded that way, 204,376 steps.
 - `tests/run_traces.gd`: replays those games through `core/rules.gd` and compares every step.
-- `tests/our_rules.gd`: checks the two rules that are ours (above).
+- `tests/our_rules.gd`: checks the three rules that are ours (above).
 - `tests/shots.gd`: plays a game by script in the real window and saves pictures of it.
 - `tests/touches.gd`: feeds the touch controls the touches of a hand and checks what they tell the game.
 - `tools/try_rules.gd`: a scripted player plays many games under each set of rules and says how a life goes after a comeback. Our own rules are judged by its numbers.
