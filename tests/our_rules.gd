@@ -143,25 +143,17 @@ func _init() -> void:
 	_check("hatching is counted", rules.enemies[0].mode == Rules.SPAWNING and rules.enemies[0].hatched == 1)
 
 	# What an egg pays.
-	_check("an egg caught as it falls pays double", _egg_pays(true, Rules.FALLING, true, false) == 1000)
-	_check("not one that drops into his lap", _egg_pays(true, Rules.FALLING, false, false) == 500)
-	_check("nor one that has touched a ledge", _egg_pays(true, Rules.FALLING, true, true) == 500)
-	_check("nor one at rest", _egg_pays(true, Rules.EGG_TIMER, true, false) == 500)
-	_check("the rule off: all pay the same", _egg_pays(false, Rules.FALLING, true, false) == 500)
+	_check("an egg that drops into his lap pays as ever", _egg_pays(true, Rules.FALLING, 0, 39) == 500)
+	_check("one that fell a little pays a little more", _egg_pays(true, Rules.FALLING, 0, 40) == 600)
+	_check("one that fell far pays well", _egg_pays(true, Rules.FALLING, 0, 250) == 1100)
+	_check("aside counts too", _egg_pays(true, Rules.FALLING, 90, 120) == 800)
+	_check("the short way round the screen", _egg_pays(true, Rules.FALLING, 600, 0) == 600)
+	_check("and there is a most", _egg_pays(true, Rules.FALLING, 300, 400) == 1500)
+	_check("at rest it pays as ever, however far it came", _egg_pays(true, Rules.EGG_TIMER, 0, 250) == 500)
+	_check("the rule off: all pay the same", _egg_pays(false, Rules.FALLING, 0, 250) == 500)
 	rules = _hall_with(1, 0)
 	rules._resolve_enemy_player_hit(0, 10)
-	var fell: Rules.EnemyState = rules.enemies[0]
-	rules.player.dest.set_to(fell.dest.left - 10, fell.dest.top - 10, fell.dest.left + 38, fell.dest.top + 27)
-	rules._handle_falling_enemy(0)
-	_check("an egg on the rider is not clear of him", not fell.got_clear)
-	rules.player.dest.offset_by(0, -100)
-	rules._handle_falling_enemy(0)
-	_check("away from him it is", fell.got_clear and not fell.touched_ledge)
-	for step: int in 200:
-		rules._handle_falling_enemy(0)
-		if fell.mode != Rules.FALLING:
-			break
-	_check("and a ledge ends its fall", fell.touched_ledge or rules.dead_enemies == 1)
+	_check("struck just now, it has come nowhere", rules._egg_came(rules.enemies[0]) == 0)
 
 	# The same flight by whole steps and by halves.
 	var whole: Rect2i = _flight(false)
@@ -185,13 +177,13 @@ func _pays(less: bool, hatched: int) -> int:
 	return rules.score
 
 
-# What an egg pays in such a state.
-func _egg_pays(more: bool, mode: int, got_clear: bool, touched_ledge: bool) -> int:
+# What an egg pays that came so far aside and down.
+func _egg_pays(more: bool, mode: int, aside: int, down: int) -> int:
 	var rules: Rules = _hall_with(1, 0)
-	rules.falling_eggs_pay_more = more
-	rules.enemies[0].mode = mode
-	rules.enemies[0].got_clear = got_clear
-	rules.enemies[0].touched_ledge = touched_ledge
+	rules.far_eggs_pay_more = more
+	var egg: Rules.EnemyState = rules.enemies[0]
+	egg.mode = mode
+	egg.fell_from = Vector2i(egg.dest.left + aside, egg.dest.top - down)
 	rules._resolve_enemy_player_hit(0, 0)
 	return rules.score
 

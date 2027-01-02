@@ -76,6 +76,10 @@ const GATHER_ALT := 245 * 16
 # After a bounce a bird and the rider are still touching for a moment. For so
 # many steps that is the same touch (see judge_at_the_touch).
 const SAME_TOUCH := 10
+# What an egg pays for the way it came (see far_eggs_pay_more).
+const EGG_FAR := 40
+const EGG_FAR_POINTS := 100
+const EGG_FAR_MOST := 10
 const DONT_FLAP_VEL := 8
 
 const LIGHTNING_DELAY := 1.0 / 25.0
@@ -266,8 +270,7 @@ class EnemyState:
 	var max_v_vel: int = 0
 	var facing_right: bool = false
 	var hatched: int = 0  # times it came out of an egg that was left (see hatched_birds_pay_less)
-	var touched_ledge: bool = false  # an egg: since it fell (see falling_eggs_pay_more)
-	var got_clear: bool = false  # an egg: of the rider, since it fell
+	var fell_from: Vector2i = Vector2i.ZERO  # an egg: where the bird was struck (see far_eggs_pay_more)
 
 
 ## What happened in the last step (or in new_game()), in order. See the EV_ names.
@@ -324,11 +327,12 @@ var eye_waits_for_the_rider: bool = false
 ## nobody's doing: their first hatching costs nothing. false: a bird always
 ## pays the same, as in the original.
 var hatched_birds_pay_less: bool = false
-## Ours, not the original's. An egg caught as it falls, before it touches a
-## ledge, pays double. It has to have got clear of the rider first: one that
-## drops into his lap as he strikes the bird takes no skill. false: an egg
-## always pays 500, as in the original.
-var falling_eggs_pay_more: bool = false
+## Ours, not the original's. An egg caught while it still moves (it falls,
+## bounces or rolls) pays EGG_FAR_POINTS more for every EGG_FAR pixels between
+## where the bird was struck and where it is caught, EGG_FAR_MOST times at the
+## most. An egg at rest pays 500, however far it came: to pick it up takes no
+## skill. false: an egg always pays 500, as in the original.
+var far_eggs_pay_more: bool = false
 ## Ours, not the original's. step() is then called sixty times a second, and each call
 ## is half a step. The rider's keys, his speed and every move and touch go by
 ## halves. What the birds decide, and everything that counts steps, still goes
@@ -1667,7 +1671,6 @@ func _check_enemy_platform_hit(who: int) -> void:
 	for i: int in num_ledges:
 		var ledge: Rect = platform_rects[i]
 		if e.dest.sect(ledge):
-			e.touched_ledge = true
 			h_rect.left = e.dest.left
 			h_rect.right = e.dest.right
 			h_rect.top = e.was_dest.top
@@ -1987,9 +1990,6 @@ func _handle_spawning_enemy(i: int) -> void:
 func _handle_falling_enemy(i: int) -> void:
 	var e: EnemyState = enemies[i]
 
-	if not player.dest.sect(e.dest) and not (player.wrapping and player.wrap_dest.sect(e.dest)):
-		e.got_clear = true
-
 	e.v_vel += _share(GRAVITY)
 
 	if e.v_vel > e.max_v_vel:
@@ -2065,8 +2065,9 @@ func _resolve_enemy_player_hit(i: int, diff: int) -> void:
 	if e.mode == FALLING or e.mode == EGG_TIMER:
 		dead_enemies += 1
 
-		var in_the_air: bool = e.mode == FALLING and e.got_clear and not e.touched_ledge
-		var worth: int = 1000 if falling_eggs_pay_more and in_the_air else 500
+		var worth: int = 500
+		if far_eggs_pay_more and e.mode == FALLING:
+			worth += EGG_FAR_POINTS * mini(_egg_came(e) / EGG_FAR, EGG_FAR_MOST)
 		e.mode = DEAD_AND_GONE
 		_add_to_score(worth)
 		_emit(SOUND_BONUS, EV_EGG_CAUGHT, {"enemy": i, "points": worth, "left": e.dest.left, "top": e.dest.top})
@@ -2102,8 +2103,7 @@ func _resolve_enemy_player_hit(i: int, diff: int) -> void:
 			e.h = e.dest.left * 16
 			e.v = e.dest.top * 16
 			e.mode = FALLING
-			e.touched_ledge = false
-			e.got_clear = false
+			e.fell_from = Vector2i(e.dest.left, e.dest.top)
 			e.was_dest.copy_from(e.dest)
 			e.was_h = e.h
 			e.was_v = e.v
@@ -2134,6 +2134,14 @@ func _resolve_enemy_player_hit(i: int, diff: int) -> void:
 		was_vel = p.v_vel
 		p.v_vel = e.v_vel
 		e.v_vel = was_vel
+
+
+# How far an egg is from where its bird was struck, in a straight line and the
+# short way round the screen.
+func _egg_came(e: EnemyState) -> int:
+	var aside: int = absi(e.dest.left - e.fell_from.x)
+	aside = mini(aside, absi(640 - aside))
+	return int(Vector2(aside, e.dest.top - e.fell_from.y).length())
 
 
 func _player_is_higher_by(i: int) -> int:

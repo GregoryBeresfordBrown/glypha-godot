@@ -47,7 +47,7 @@ static func draw(on: CanvasItem, box: Rect2, eye: Eye, time: float, touch: bool)
 	eye.show(on, Vector2.ZERO, time)
 	on.draw_set_transform(Vector2.ZERO)
 	_line(on, "Catch eggs before they hatch", Vector2(middle, top + 155.0), 9, Look.SAND)
-	_line(on, "Falling eggs pay double", Vector2(middle, top + 167.0), 9, Look.SAND)
+	_line(on, "Eggs that fall far pay more", Vector2(middle, top + 167.0), 9, Look.SAND)
 	_line(on, "Beware the hand and the eye", Vector2(middle, top + 179.0), 9, Look.SAND)
 	_line(on, "A life every 10,000 points", Vector2(middle, top + 191.0), 9, Look.SAND)
 
