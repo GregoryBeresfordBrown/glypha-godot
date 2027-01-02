@@ -35,6 +35,12 @@ const JUDGE_AT_THE_TOUCH := true
 # The rules go by halves of a step, sixty a second: a key is felt sooner.
 const HALF_STEPS := true
 
+# A key takes longer to come up than a thumb on glass. So a flap key that is
+# held flaps on, in steps of the sixty a second: first after this many, then
+# again each so many. Not in a classic game: there a press is one flap.
+const HELD_FLAPS_FROM := 15
+const HELD_FLAPS_EVERY := 10
+
 # On a screen this small (in points, its short side) what is behind the wall is
 # too small to read, so the picture comes nearer to it, and the buttons go.
 const SMALL_SCREEN := 500.0
@@ -44,6 +50,7 @@ const ROUND_THE_WALL := 12.0  # how much of the hall stays in sight above and be
 var _rules: Rules = null
 var _paused: bool = false
 var _stale: int = 0  # keys held since the rider was struck down: they count again once let go
+var _flap_key_steps: int = -1  # how long the flap key has been held, or -1: it is not, or has to be let go first
 var _classic: bool = false  # the game being played, or played last, is a classic one
 var _scores: Scores = Scores.new("user://scores.json")
 var _classic_scores: Scores = Scores.new("user://classic_scores.json")
@@ -142,6 +149,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		# Counted as it goes down: a quick tap can be over before the next step.
 		if _playing() and not _paused:
 			_controls.flap()
+			_flap_key_steps = 0
 
 
 # With the buttons gone, a tap anywhere leads back to them.
@@ -176,13 +184,27 @@ func _held() -> int:
 		held |= Rules.INPUT_LEFT
 	if stick > 0 or Input.is_physical_key_pressed(KEY_RIGHT) or Input.is_physical_key_pressed(KEY_D):
 		held |= Rules.INPUT_RIGHT
+	_flap_on()
 	if _controls.take_flap():
 		held |= Rules.INPUT_FLAP
 	return held
 
 
+# Flaps again while the key is held. A rider who is down needs a fresh press.
+func _flap_on() -> void:
+	var held: bool = Input.is_physical_key_pressed(KEY_SPACE) or Input.is_physical_key_pressed(KEY_UP)
+	if not held or _classic or _rules.player.mode not in [Rules.IDLE, Rules.FLYING, Rules.WALKING]:
+		_flap_key_steps = -1
+	elif _flap_key_steps >= 0:
+		_flap_key_steps += 1
+		var past: int = _flap_key_steps - HELD_FLAPS_FROM
+		if past >= 0 and past % HELD_FLAPS_EVERY == 0:
+			_controls.flap()
+
+
 func _new_game(classic: bool = false) -> void:
 	_classic = classic
+	_flap_key_steps = -1
 	# A new set of rules for every game: nothing is left over from the last.
 	_rules = Rules.new()
 	_rules.seed_random(randi())
