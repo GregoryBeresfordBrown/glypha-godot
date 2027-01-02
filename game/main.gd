@@ -26,6 +26,7 @@ const JUDGE_AT_THE_TOUCH := true
 
 var _rules: Rules = null
 var _paused: bool = false
+var _sixty: bool = true  # a trial: the rules go by halves of a step
 var _stale: int = 0  # keys held since the rider was struck down: they count again once let go
 var _scores: Scores = Scores.new()
 
@@ -61,6 +62,7 @@ func _ready() -> void:
 	_menus.pause_pressed.connect(_pause)
 	_menus.resume_pressed.connect(_resume)
 	_menus.end_pressed.connect(_end_game)
+	_menus.rate_pressed.connect(_change_rate)
 
 	get_viewport().size_changed.connect(_place)
 	_place()
@@ -145,6 +147,7 @@ func _new_game() -> void:
 	_rules.top_entry_from = TOP_ENTRY_FROM
 	_rules.birds_gather_in_the_middle = BIRDS_GATHER_IN_THE_MIDDLE
 	_rules.judge_at_the_touch = JUDGE_AT_THE_TOUCH
+	_rules.half_steps = _sixty
 	_rules.new_game()
 	_stale = 0
 	_view.rules = _rules
@@ -176,6 +179,12 @@ func _show_or_hide_scores() -> void:
 		_view.show_scores(_scores.rows, -1)
 
 
+func _change_rate() -> void:
+	_sixty = not _sixty
+	_rules.half_steps = _sixty
+	_menus.show_rate(_sixty)
+
+
 func _pause() -> void:
 	if _playing() and not _paused:
 		_paused = true
@@ -189,6 +198,8 @@ func _resume() -> void:
 
 # Shows what fits the moment: the menu, the game's controls, or the pause screen.
 func _show_what_fits() -> void:
+	# Outside a game there is only the hall, which counts in whole steps.
+	Engine.physics_ticks_per_second = 60 if _sixty and _playing() and not _paused else 30
 	if _paused:
 		_menus.show_paused()
 	elif _playing():

@@ -306,6 +306,14 @@ var birds_gather_in_the_middle: bool = false
 ## move together, and the higher is the one who was it at the moment they first
 ## touched. false: as in the original.
 var judge_at_the_touch: bool = false
+## Ours, and a trial. step() is then called sixty times a second, and each call
+## is half a step. The rider's keys, his speed and every move and touch go by
+## halves. What the birds decide, and everything that counts steps, still goes
+## by whole ones, so the game is no faster. false: as in the original.
+var half_steps: bool = false:
+	set(on):
+		half_steps = on
+		_second_half = false
 var num_ledges: int = 0  # the first num_ledges of platform_rects are there this level
 var level_on: int = 0  # 0 for the first level
 var lives_left: int = 0
@@ -345,6 +353,9 @@ var _classic_sounds: PackedInt32Array = PackedInt32Array()
 var _rider_was: Rect = Rect.new()
 var _birds_were: Array[Rect] = []
 var _bounced: PackedInt32Array = PackedInt32Array()
+# For half_steps.
+var _second_half: bool = false
+var _flap_shown: bool = false  # the wings are still down from the half before
 
 
 # The original's constructor: the tables, and what a new game does not set.
@@ -456,7 +467,10 @@ func step(keys: int) -> void:
 	_classic_sounds.clear()
 	held_keys = keys
 	_update()
-	now += UPDATE_FREQ
+	if _step_ends():
+		now += UPDATE_FREQ
+	if half_steps:
+		_second_half = not _second_half
 
 
 ## The original's sounds of the last step, as ids of GLSounds.h and in the
@@ -629,6 +643,24 @@ static func asr(x: int, n: int) -> int:
 	return x >> n if x >= 0 else -((-x + (1 << n) - 1) >> n)
 
 
+# Whether a whole step begins, or ends, with this call of step(). Without
+# half_steps every call does both.
+func _step_begins() -> bool:
+	return not _second_half
+
+
+func _step_ends() -> bool:
+	return _second_half or not half_steps
+
+
+# The part of a step's move, or of an even change of speed, that is made in
+# this call. The two halves of it are always the whole.
+func _share(whole: int) -> int:
+	if not half_steps:
+		return whole
+	return whole - asr(whole, 1) if _second_half else asr(whole, 1)
+
+
 # Notes one thing that happened. `sound` is the original's sound at this place,
 # or NO_SOUND.
 func _emit(sound: int, kind: StringName, details: Dictionary = {}) -> void:
@@ -651,12 +683,17 @@ func _update() -> void:
 		_move_enemies()
 		if judge_at_the_touch:
 			_check_touches()
-		_handle_hand()
-		_handle_eye()
+		if _step_ends():
+			_handle_hand()
+			_handle_eye()
+		elif hand.mode == CLUTCHING:
+			_hold_on()
 		_get_player_input()
-		_handle_count_down_timer()
-	_handle_lightning()
-	even_frame = not even_frame
+		if _step_ends():
+			_handle_count_down_timer()
+	if _step_ends():
+		_handle_lightning()
+		even_frame = not even_frame
 
 
 func _handle_lightning() -> void:
@@ -852,6 +889,8 @@ func _move_player() -> void:
 
 
 func _handle_player_idle() -> void:
+	if not _step_ends():
+		return
 	player.frame -= 1
 	if player.frame == 0:
 		player.mode = WALKING
@@ -862,7 +901,9 @@ func _handle_player_walking() -> void:
 	var p: PlayerState = player
 	var desired_h_vel: int
 
-	if p.walking:
+	if not _step_begins():
+		pass  # his stride goes by whole steps
+	elif p.walking:
 		if even_frame:
 			if p.facing_right:
 				if p.src_num == 4:
@@ -901,10 +942,13 @@ func _handle_player_walking() -> void:
 	elif p.v_vel < -MAX_V_VELOCITY:
 		p.v_vel = -MAX_V_VELOCITY
 
-	p.h += p.h_vel
-	p.v += p.v_vel
+	p.h += _share(p.h_vel)
+	p.v += _share(p.v_vel)
 
-	if p.walking:
+	if not _step_begins():
+		if p.src_num < 4 or p.src_num > 7:
+			p.src_num = 5 if p.facing_right else 6
+	elif p.walking:
 		if even_frame:
 			if p.facing_right:
 				p.src_num = 9 - p.src_num
@@ -927,23 +971,23 @@ func _handle_player_flying() -> void:
 	var p: PlayerState = player
 
 	if p.h_vel > 0:
-		p.h_vel -= AIR_RESISTANCE
+		p.h_vel -= _share(AIR_RESISTANCE)
 		if p.h_vel < 0:
 			p.h_vel = 0
 	elif p.h_vel < 0:
-		p.h_vel += AIR_RESISTANCE
+		p.h_vel += _share(AIR_RESISTANCE)
 		if p.h_vel > 0:
 			p.h_vel = 0
 
-	p.v_vel += GRAVITY
+	p.v_vel += _share(GRAVITY)
 
 	if p.v_vel > MAX_V_VELOCITY:
 		p.v_vel = MAX_V_VELOCITY
 	elif p.v_vel < -MAX_V_VELOCITY:
 		p.v_vel = -MAX_V_VELOCITY
 
-	p.h += p.h_vel
-	p.v += p.v_vel
+	p.h += _share(p.h_vel)
+	p.v += _share(p.v_vel)
 
 	if p.facing_right:
 		p.src_num = 1
@@ -990,7 +1034,7 @@ func _handle_player_sinking() -> void:
 
 	# As in the original, this goes on after the life is lost: a player just put
 	# back on a ledge has a v_vel of 0 by then, so it stays where it was put.
-	player.v += player.v_vel
+	player.v += _share(player.v_vel)
 
 	_set_and_check_player_dest()
 
@@ -1036,23 +1080,23 @@ func _handle_player_falling() -> void:
 	var p: PlayerState = player
 
 	if p.h_vel > 0:
-		p.h_vel -= AIR_RESISTANCE
+		p.h_vel -= _share(AIR_RESISTANCE)
 		if p.h_vel < 0:
 			p.h_vel = 0
 	elif p.h_vel < 0:
-		p.h_vel += AIR_RESISTANCE
+		p.h_vel += _share(AIR_RESISTANCE)
 		if p.h_vel > 0:
 			p.h_vel = 0
 
-	p.v_vel += GRAVITY
+	p.v_vel += _share(GRAVITY)
 
 	if p.v_vel > MAX_V_VELOCITY:
 		p.v_vel = MAX_V_VELOCITY
 	elif p.v_vel < -MAX_V_VELOCITY:
 		p.v_vel = -MAX_V_VELOCITY
 
-	p.h += p.h_vel
-	p.v += p.v_vel
+	p.h += _share(p.h_vel)
+	p.v += _share(p.v_vel)
 
 	_set_and_check_player_dest()
 
@@ -1061,7 +1105,7 @@ func _handle_player_falling() -> void:
 
 
 func _handle_player_bones() -> void:
-	if even_frame:
+	if even_frame and _step_ends():
 		player.frame -= 1
 		if player.frame == 0:
 			_off_a_mortal()
@@ -1213,7 +1257,9 @@ func _get_player_input() -> void:
 	var p: PlayerState = player
 	var the_keys: int = held_keys
 
-	p.flapping = false
+	# Wings that go down stay down for a whole step: half a one is not seen.
+	p.flapping = half_steps and _flap_shown
+	_flap_shown = false
 	p.walking = false
 
 	if the_keys & INPUT_FLAP:
@@ -1226,6 +1272,7 @@ func _get_player_input() -> void:
 				flap_key_down = true
 				_emit(SOUND_FLAP, EV_PLAYER_FLAP)
 				p.flapping = true
+				_flap_shown = true
 	else:
 		flap_key_down = false
 
@@ -1244,7 +1291,7 @@ func _get_player_input() -> void:
 					p.was_dest.copy_from(p.dest)
 			else:
 				if p.mode == FLYING:
-					p.h_vel += GLIDE_IMPULSE
+					p.h_vel += _share(GLIDE_IMPULSE)
 				else:
 					p.walking = true
 	elif (the_keys & INPUT_LEFT) and p.h_vel > -MAX_H_VELOCITY:
@@ -1262,7 +1309,7 @@ func _get_player_input() -> void:
 					p.was_dest.copy_from(p.dest)
 			else:
 				if p.mode == FLYING:
-					p.h_vel -= GLIDE_IMPULSE
+					p.h_vel -= _share(GLIDE_IMPULSE)
 				else:
 					p.walking = true
 
@@ -1334,14 +1381,7 @@ func _handle_hand() -> void:
 					if pull > 48:
 						pull = 48
 					p.v_vel += pull
-					hand.dest.top = p.dest.top + 29
-					hand.dest.bottom = hand.dest.top + 57
-					if p.facing_right:
-						hand.dest.left = p.dest.left + 3
-					else:
-						hand.dest.left = p.dest.left + 21
-					# As in the original: 58 wide here, 56 everywhere else.
-					hand.dest.right = hand.dest.left + 58
+					_hold_on()
 				else:
 					p.clutched = false
 					hand.mode = OUT_GRABETH
@@ -1353,6 +1393,18 @@ func _handle_hand() -> void:
 				else:
 					hand.mode = OUT_GRABETH
 				p.clutched = false
+
+
+# Puts the hand around the player's feet.
+func _hold_on() -> void:
+	hand.dest.top = player.dest.top + 29
+	hand.dest.bottom = hand.dest.top + 57
+	if player.facing_right:
+		hand.dest.left = player.dest.left + 3
+	else:
+		hand.dest.left = player.dest.left + 21
+	# As in the original: 58 wide here, 56 everywhere else.
+	hand.dest.right = hand.dest.left + 58
 
 
 func _check_player_wrap_around() -> void:
@@ -1393,17 +1445,20 @@ func _move_enemies() -> void:
 		var e: EnemyState = enemies[i]
 		match e.mode:
 			IDLE:
-				_handle_idle_enemies(i)
+				if _step_ends():
+					_handle_idle_enemies(i)
 			FLYING:
 				_handle_flying_enemies(i)
 			WALKING:
 				_handle_walking_enemy(i)
 			SPAWNING:
-				_handle_spawning_enemy(i)
+				if _step_ends():
+					_handle_spawning_enemy(i)
 			FALLING:
 				_handle_falling_enemy(i)
 			EGG_TIMER:
-				_handle_egg_enemy(i)
+				if _step_ends():
+					_handle_egg_enemy(i)
 
 		e.was_dest.copy_from(e.dest)
 		e.was_h = e.h
@@ -1716,6 +1771,10 @@ func _handle_flying_enemies(i: int) -> void:
 	var dist: int
 	var should_flap: bool
 
+	if not _step_begins():
+		_fly_on(i)
+		return
+
 	e.v_vel += GRAVITY
 
 	dist = player.dest.top - e.dest.top
@@ -1780,11 +1839,18 @@ func _handle_flying_enemies(i: int) -> void:
 			JACKAL:
 				e.src_num = 22 if should_flap else 23
 
-	e.h += e.h_vel
+	_fly_on(i)
+
+
+# The rest of a flying enemy's step, once it has decided: its move.
+func _fly_on(i: int) -> void:
+	var e: EnemyState = enemies[i]
+
+	e.h += _share(e.h_vel)
 	e.dest.left = asr(e.h, 4)
 	e.dest.right = e.dest.left + 64
 
-	e.v += e.v_vel
+	e.v += _share(e.v_vel)
 	e.dest.top = asr(e.v, 4)
 	e.dest.bottom = e.dest.top + 40
 
@@ -1805,7 +1871,8 @@ func _handle_flying_enemies(i: int) -> void:
 			e.target_alt = _assign_new_altitude()
 			e.passes = 0
 
-	e.v_vel -= asr(e.v_vel, 4)  # friction
+	if _step_ends():
+		e.v_vel -= asr(e.v_vel, 4)  # friction
 
 	if e.v_vel > e.max_v_vel:
 		e.v_vel = e.max_v_vel
@@ -1820,8 +1887,11 @@ func _handle_walking_enemy(i: int) -> void:
 	var e: EnemyState = enemies[i]
 
 	if e.facing_right:
-		e.dest.left += 6
-		e.dest.right += 6
+		e.dest.left += _share(6)
+		e.dest.right += _share(6)
+		e.h_vel = 6 * 16
+		if not _step_ends():
+			return
 		match e.kind:
 			OWL:
 				e.src_num = 1 - e.src_num
@@ -1829,10 +1899,12 @@ func _handle_walking_enemy(i: int) -> void:
 				e.src_num = 9 - e.src_num
 			JACKAL:
 				e.src_num = 17 - e.src_num
-		e.h_vel = 6 * 16
 	else:
-		e.dest.left -= 6
-		e.dest.right -= 6
+		e.dest.left -= _share(6)
+		e.dest.right -= _share(6)
+		e.h_vel = -(6 * 16)
+		if not _step_ends():
+			return
 		match e.kind:
 			OWL:
 				e.src_num = 5 - e.src_num
@@ -1840,7 +1912,6 @@ func _handle_walking_enemy(i: int) -> void:
 				e.src_num = 13 - e.src_num
 			JACKAL:
 				e.src_num = 21 - e.src_num
-		e.h_vel = -(6 * 16)
 
 	e.frame += 1
 	if e.frame >= 8:
@@ -1883,14 +1954,14 @@ func _handle_spawning_enemy(i: int) -> void:
 func _handle_falling_enemy(i: int) -> void:
 	var e: EnemyState = enemies[i]
 
-	e.v_vel += GRAVITY
+	e.v_vel += _share(GRAVITY)
 
 	if e.v_vel > e.max_v_vel:
 		e.v_vel = e.max_v_vel
 	elif e.v_vel < -e.max_v_vel:
 		e.v_vel = -e.max_v_vel
 
-	if even_frame:
+	if even_frame and _step_begins():
 		e.h_vel -= asr(e.h_vel, 5)
 		if e.h_vel < 32 and e.h_vel > -32:
 			if e.h_vel > 0:
@@ -1898,11 +1969,11 @@ func _handle_falling_enemy(i: int) -> void:
 			elif e.h_vel < 0:
 				e.h_vel += 1
 
-	e.h += e.h_vel
+	e.h += _share(e.h_vel)
 	e.dest.left = asr(e.h, 4)
 	e.dest.right = e.dest.left + 24
 
-	e.v += e.v_vel
+	e.v += _share(e.v_vel)
 	e.dest.top = asr(e.v, 4)
 	e.dest.bottom = e.dest.top + 24
 
@@ -2080,7 +2151,7 @@ func _check_touches() -> void:
 			var before: int = events.size()
 			_resolve_enemy_player_hit(i, roundi((bird_top + 25.0) - (rider_top + 19.0)))
 			if events.size() > before and events[before]["kind"] == EV_JOUST_DRAW:
-				_bounced[i] = SAME_TOUCH
+				_bounced[i] = SAME_TOUCH * (2 if half_steps else 1)
 
 
 # When in this step the rider, seen `aside` pixels beside where he is, and a
