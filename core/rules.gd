@@ -314,6 +314,10 @@ var judge_at_the_touch: bool = false
 ## So eggs are no danger to a rider who comes back, and top_entry_from does not
 ## count them. false: eggs hatch all the time, as in the original.
 var eggs_wait_for_the_rider: bool = false
+## Ours, not the original's. The time until the eye comes stands still as well
+## from the moment the rider is struck down until he moves again, so that it
+## only counts what he plays. false: it runs all the time, as in the original.
+var eye_waits_for_the_rider: bool = false
 ## Ours, not the original's. A bird out of an egg that was left to hatch pays
 ## half of what it would, and half again each time it hatches, so that letting
 ## eggs hatch is no way to win points. The eggs an egg wave starts with are
@@ -2350,7 +2354,7 @@ func _handle_eye() -> void:
 				_emit(SOUND_BONUS, EV_EYE_KILLED, {"points": 2000})
 
 				_kill_off_eye()
-	elif eye.frame > 0:
+	elif eye.frame > 0 and not (eye_waits_for_the_rider and _rider_is_away()):
 		eye.frame -= 1
 		if eye.frame == 0:  # eye appears
 			eye.mode = STALKING

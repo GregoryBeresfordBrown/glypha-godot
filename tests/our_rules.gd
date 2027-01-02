@@ -113,6 +113,22 @@ func _init() -> void:
 				rules.step(0)
 			_check(name + "and it runs once he moves", absi(left - egg.frame - 10) <= 1)
 
+	# The eye, while the rider is down and until he moves again.
+	for waits: bool in [false, true]:
+		rules = _hall_with(0, 0)
+		rules.eye_waits_for_the_rider = waits
+		rules.reset_player(false)
+		rules.eye.frame = 100
+		for step: int in 50:
+			rules.step(0)
+		_check("the eye's time %s while he waits" % ("stands still" if waits else "runs on"),
+				rules.eye.frame == (100 if waits else 50))
+		rules.step(Rules.INPUT_LEFT)
+		var eye_left: int = rules.eye.frame
+		for step: int in 10:
+			rules.step(0)
+		_check("and runs once he moves", eye_left - rules.eye.frame == 10)
+
 	# What a bird pays that came out of an egg that was left.
 	_check("a bird that never hatched pays in full", _pays(true, 0) == 1500)
 	_check("nor does the first hatching of an egg wave cost", _pays(true, -1) == 1500)

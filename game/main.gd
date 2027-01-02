@@ -26,6 +26,8 @@ const TOP_ENTRY_FROM := 5
 const BIRDS_GATHER_IN_THE_MIDDLE := true
 # No egg hatches while the rider is down or waits to start again.
 const EGGS_WAIT_FOR_THE_RIDER := true
+# Nor does the eye get nearer to coming.
+const EYE_WAITS_FOR_THE_RIDER := true
 # A bird out of an egg that was left to hatch pays half, and half again.
 const HATCHED_BIRDS_PAY_LESS := true
 # An egg caught as it falls pays double.
@@ -162,6 +164,7 @@ func _new_game(classic: bool = false) -> void:
 		_rules.top_entry_from = TOP_ENTRY_FROM
 		_rules.birds_gather_in_the_middle = BIRDS_GATHER_IN_THE_MIDDLE
 		_rules.eggs_wait_for_the_rider = EGGS_WAIT_FOR_THE_RIDER
+		_rules.eye_waits_for_the_rider = EYE_WAITS_FOR_THE_RIDER
 		_rules.hatched_birds_pay_less = HATCHED_BIRDS_PAY_LESS
 		_rules.falling_eggs_pay_more = FALLING_EGGS_PAY_MORE
 	_rules.judge_at_the_touch = JUDGE_AT_THE_TOUCH
