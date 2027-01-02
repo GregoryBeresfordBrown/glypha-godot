@@ -150,8 +150,33 @@ func _init() -> void:
 	_check("half steps: and is as fast at its end", absi(whole.size.x - halves.size.x) <= 12
 			and absi(whole.size.y - halves.size.y) <= 12)
 
+	_check("half steps: the hand stays below when who it held comes back at the top",
+			_hand_after_a_death(0) > 300 and _hand_after_a_death(1) > 300)
+
 	print("OK" if _failed == 0 else "FAILED: %d" % _failed)
 	quit(1 if _failed > 0 else 0)
+
+
+# The highest the hand gets after it pulled a rider into the lava who comes back
+# at the top. `later`: half steps, so that he dies in the one half or the other.
+func _hand_after_a_death(later: int) -> int:
+	var rules: Rules = _hall_with(5, 5)
+	rules.half_steps = true
+	for step: int in later:
+		rules.step(0)
+	var p: Rules.PlayerState = rules.player
+	p.dest.set_to(300, Rules.LAVA_HEIGHT + 1, 348, Rules.LAVA_HEIGHT + 49)
+	p.h = p.dest.left * 16
+	p.v = p.dest.top * 16
+	p.mode = Rules.SINKING
+	p.clutched = true
+	rules.hand.mode = Rules.CLUTCHING
+	rules.hand.dest.set_to(303, p.dest.top + 29, 361, p.dest.top + 86)
+	var highest: int = 460
+	for step: int in 60:
+		rules.step(0)
+		highest = mini(highest, rules.hand.dest.top)
+	return highest if p.at_the_top else -1
 
 
 # What the best bird pays that hatched so many times.

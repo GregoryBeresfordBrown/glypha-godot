@@ -702,7 +702,7 @@ func _update() -> void:
 		if _step_ends():
 			_handle_hand()
 			_handle_eye()
-		elif hand.mode == CLUTCHING:
+		elif hand.mode == CLUTCHING and player.clutched:
 			_hold_on()
 		_get_player_input()
 		if _step_ends():
