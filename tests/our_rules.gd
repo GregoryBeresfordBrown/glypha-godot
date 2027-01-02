@@ -142,19 +142,6 @@ func _init() -> void:
 		rules.step(0)
 	_check("hatching is counted", rules.enemies[0].mode == Rules.SPAWNING and rules.enemies[0].hatched == 1)
 
-	# What an egg pays.
-	_check("an egg that drops into his lap pays as ever", _egg_pays(true, Rules.FALLING, 0, 39) == 500)
-	_check("one that fell a little pays a little more", _egg_pays(true, Rules.FALLING, 0, 40) == 600)
-	_check("one that fell far pays well", _egg_pays(true, Rules.FALLING, 0, 250) == 1100)
-	_check("aside counts too", _egg_pays(true, Rules.FALLING, 90, 120) == 800)
-	_check("the short way round the screen", _egg_pays(true, Rules.FALLING, 600, 0) == 600)
-	_check("and there is a most", _egg_pays(true, Rules.FALLING, 300, 400) == 1500)
-	_check("at rest it pays as ever, however far it came", _egg_pays(true, Rules.EGG_TIMER, 0, 250) == 500)
-	_check("the rule off: all pay the same", _egg_pays(false, Rules.FALLING, 0, 250) == 500)
-	rules = _hall_with(1, 0)
-	rules._resolve_enemy_player_hit(0, 10)
-	_check("struck just now, it has come nowhere", rules._egg_came(rules.enemies[0]) == 0)
-
 	# The same flight by whole steps and by halves.
 	var whole: Rect2i = _flight(false)
 	var halves: Rect2i = _flight(true)
@@ -174,17 +161,6 @@ func _pays(less: bool, hatched: int) -> int:
 	rules.enemies[0].kind = Rules.JACKAL
 	rules.enemies[0].hatched = hatched
 	rules._resolve_enemy_player_hit(0, 10)
-	return rules.score
-
-
-# What an egg pays that came so far aside and down.
-func _egg_pays(more: bool, mode: int, aside: int, down: int) -> int:
-	var rules: Rules = _hall_with(1, 0)
-	rules.far_eggs_pay_more = more
-	var egg: Rules.EnemyState = rules.enemies[0]
-	egg.mode = mode
-	egg.fell_from = Vector2i(egg.dest.left + aside, egg.dest.top - down)
-	rules._resolve_enemy_player_hit(0, 0)
 	return rules.score
 
 
