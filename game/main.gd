@@ -138,6 +138,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_resume()
 		elif not _playing():
 			_new_game()
+	elif key.physical_keycode == KEY_SPACE or key.physical_keycode == KEY_UP:
+		# Counted as it goes down: a quick tap can be over before the next step.
+		if _playing() and not _paused:
+			_controls.flap()
 
 
 # With the buttons gone, a tap anywhere leads back to them.
@@ -172,9 +176,7 @@ func _held() -> int:
 		held |= Rules.INPUT_LEFT
 	if stick > 0 or Input.is_physical_key_pressed(KEY_RIGHT) or Input.is_physical_key_pressed(KEY_D):
 		held |= Rules.INPUT_RIGHT
-	# The touch flap is asked every step, held or not: it counts the steps.
-	var tapped: bool = _controls.take_flap()
-	if tapped or Input.is_physical_key_pressed(KEY_SPACE) or Input.is_physical_key_pressed(KEY_UP):
+	if _controls.take_flap():
 		held |= Rules.INPUT_FLAP
 	return held
 
@@ -265,7 +267,7 @@ func _show_what_fits() -> void:
 	else:
 		_menus.show_menu()
 	_controls.keep_out = _menus.pause_button_box()
-	_controls.visible = _playing() and not _paused and DisplayServer.is_touchscreen_available()
+	_controls.visible = _playing() and not _paused and TouchControls.wanted()
 
 
 # The game is as large as fits the screen, in the middle of it, or so near that

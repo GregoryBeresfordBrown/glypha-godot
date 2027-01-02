@@ -14,6 +14,12 @@ const FLAP_COLOUR := Look.GOLD
 # between two flaps. Taps come faster than that, so they wait their turn here.
 const MAX_QUEUED_FLAPS := 3
 
+## Is the game played with thumbs here? Not on a Mac, though the iPad's game
+## that runs there says it has a touch screen (native/mac.m tells it the truth).
+static func wanted() -> bool:
+	return DisplayServer.is_touchscreen_available() and not OS.has_environment("GLYPHA_ON_MAC")
+
+
 ## Touches that start here are not for the game (the pause button).
 var keep_out: Rect2 = Rect2()
 
@@ -37,6 +43,12 @@ func _ready() -> void:
 ## -1 left, 0 neither, 1 right
 func direction() -> int:
 	return _stick.direction()
+
+
+## One flap more: a tap, or a key that went down.
+func flap() -> void:
+	if _queued_flaps < MAX_QUEUED_FLAPS:
+		_queued_flaps += 1
 
 
 ## Asked once a step: is the flap held during this one? Every tap gives one
@@ -108,8 +120,7 @@ func _touch_down(index: int, at: Vector2) -> void:
 		# Every touch that lands in the right half is one flap, on the disc or
 		# not. Two fingers can drum on it.
 		_flap_fingers[index] = true
-		if _queued_flaps < MAX_QUEUED_FLAPS:
-			_queued_flaps += 1
+		flap()
 	queue_redraw()
 
 

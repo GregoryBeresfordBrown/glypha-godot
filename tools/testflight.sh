@@ -22,12 +22,17 @@ for KEY in NSCameraUsageDescription NSMicrophoneUsageDescription NSPhotoLibraryU
   plutil -remove $KEY build/ios/Glypha/Glypha-Info.plist
 done
 
+# The little that Godot can't do itself is linked in beside it.
+clang -arch arm64 -target arm64-apple-ios15.0 -isysroot "$(xcrun --sdk iphoneos --show-sdk-path)" \
+  -fobjc-arc -c native/mac.m -o build/ios/mac.o
+
 # The archive is not signed: signing it for development would need a device in
 # the team. The export below signs it for the store.
 ARCHIVE=build/store/Glypha.xcarchive
 xcodebuild -project build/ios/Glypha.xcodeproj -scheme Glypha -configuration Release \
   -destination "generic/platform=iOS" -derivedDataPath build/ios/derived -archivePath $ARCHIVE \
-  DEVELOPMENT_TEAM=$TEAM CODE_SIGNING_ALLOWED=NO archive \
+  DEVELOPMENT_TEAM=$TEAM CODE_SIGNING_ALLOWED=NO \
+  OTHER_LDFLAGS="\$(inherited) $PWD/build/ios/mac.o" archive \
   | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)" | sort -u
 
 DESTINATION=export

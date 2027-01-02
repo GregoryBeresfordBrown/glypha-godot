@@ -30,6 +30,10 @@ for KEY in NSCameraUsageDescription NSMicrophoneUsageDescription NSPhotoLibraryU
   plutil -remove $KEY build/ios/Glypha/Glypha-Info.plist
 done
 
+# The little that Godot can't do itself is linked in beside it.
+clang -arch arm64 -target arm64-apple-ios15.0 -isysroot "$(xcrun --sdk iphoneos --show-sdk-path)" \
+  -fobjc-arc -c native/mac.m -o build/ios/mac.o
+
 # Built for the device itself when one is named, so that Xcode can put it in
 # the signing profile. A new bundle identifier needs Xcode's account, which it
 # cannot reach while the Mac's screen is locked.
@@ -37,7 +41,8 @@ DESTINATION="generic/platform=iOS"
 [ -n "$1" ] && DESTINATION="id=$1"
 xcodebuild -project build/ios/Glypha.xcodeproj -scheme Glypha -configuration Release \
   -destination "$DESTINATION" -derivedDataPath build/ios/derived \
-  -allowProvisioningUpdates CODE_SIGN_IDENTITY="Apple Development" build \
+  -allowProvisioningUpdates CODE_SIGN_IDENTITY="Apple Development" \
+  OTHER_LDFLAGS="\$(inherited) $PWD/build/ios/mac.o" build \
   | grep -E "error:|BUILD (SUCCEEDED|FAILED)" | sort -u
 
 APP=build/ios/derived/Build/Products/Release-iphoneos/Glypha.app

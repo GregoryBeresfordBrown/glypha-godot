@@ -11,6 +11,7 @@ const Sprites := preload("res://game/hall_sprites.gd")
 const Eye := preload("res://game/hall_eye.gd")
 const ScoreBoard := preload("res://game/score_board.gd")
 const HelpBoard := preload("res://game/help_board.gd")
+const TouchControls := preload("res://game/touch_controls.gd")
 const Look := preload("res://game/look.gd")
 
 const HALL := preload("res://assets/hall/hall.png")
@@ -281,7 +282,7 @@ func _draw_drip(on: Node2D, drip: Vector3) -> void:
 func _draw_front(on: Node2D) -> void:
 	if wall_open > 0:
 		if help:
-			HelpBoard.draw(on, WALL, _eye, _time, DisplayServer.is_touchscreen_available())
+			HelpBoard.draw(on, WALL, _eye, _time, TouchControls.wanted())
 		elif result.is_empty():
 			ScoreBoard.draw(on, WALL, score_rows, classic_rows)
 		else:
