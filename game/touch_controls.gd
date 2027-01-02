@@ -10,7 +10,7 @@ const FLAP_DISC := 112.0
 # The stick is white and the flap gold: they are told apart without a word.
 const STICK_COLOUR := Color(1.0, 1.0, 1.0, 0.65)
 const FLAP_COLOUR := Look.GOLD
-# The rules read the keys 30 times a second and have to see the flap let go
+# The rules read the keys once a step and have to see the flap let go
 # between two flaps. Taps come faster than that, so they wait their turn here.
 const MAX_QUEUED_FLAPS := 3
 

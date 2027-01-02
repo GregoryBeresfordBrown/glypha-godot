@@ -30,7 +30,7 @@ var glide: Glide = Glide.new()
 var _wall_goal: int = 0
 
 
-## One step of time. Called thirty times a second, after the rules' step.
+## One step of time: thirty a second, sixty during a game. Called after the rules' step.
 func tick() -> void:
 	ticks += 1
 	result_age += 1

@@ -11,7 +11,6 @@ signal scores_pressed
 signal pause_pressed
 signal resume_pressed
 signal end_pressed
-signal rate_pressed
 
 const EDGE := 16.0  # how far everything stays from the screen's edge
 const PAUSE_SIZE := 44.0
@@ -26,7 +25,6 @@ var safe_top: float = 0.0
 var safe_right: float = 0.0
 var safe_bottom: float = 0.0
 
-var _rate: Button = null
 var _menu: HBoxContainer = HBoxContainer.new()
 var _pause_button: Button = Button.new()
 var _pause_screen: ColorRect = ColorRect.new()
@@ -73,9 +71,6 @@ func _ready() -> void:
 	choices.add_child(gap)
 	choices.add_child(_button("Resume", true, resume_pressed.emit))
 	choices.add_child(_button("End game", false, end_pressed.emit))
-	_rate = _button("", false, rate_pressed.emit)
-	choices.add_child(_rate)
-	show_rate(true)
 	middle.add_child(choices)
 	_pause_screen.add_child(middle)
 	add_child(_pause_screen)
@@ -115,11 +110,6 @@ func show_game() -> void:
 
 func show_paused() -> void:
 	_show(_pause_screen)
-
-
-## The trial's switch says how many steps a second the game takes now.
-func show_rate(sixty: bool) -> void:
-	_rate.text = "60 fps" if sixty else "30 fps"
 
 
 func show_credits() -> void:

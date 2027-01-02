@@ -1,8 +1,8 @@
 extends SceneTree
 ## The rules that are ours, not the original's (core/rules.gd): where a rider
 ## comes back after a death when many birds are in play (top_entry_from), and
-## where the birds go while he waits there (birds_gather_in_the_middle), and who wins
-## a duel (judge_at_the_touch).
+## where the birds go while he waits there (birds_gather_in_the_middle), who wins a
+## duel (judge_at_the_touch), and the finer clock (half_steps).
 ##
 ##     godot --headless --path . --script tests/our_rules.gd
 ##
@@ -78,8 +78,33 @@ func _init() -> void:
 	_check("a bounce is not judged again at once", _duel(true, -6, 0, 0, 6) == Rules.EV_JOUST_DRAW)
 	_check("across the edge of the screen too", _duel(true, 10, 616, -400, 0) == Rules.EV_ENEMY_KILLED)
 
+	# The same flight by whole steps and by halves.
+	var whole: Rect2i = _flight(false)
+	var halves: Rect2i = _flight(true)
+	_check("half steps: a flight goes as far as by whole ones", absi(whole.position.x - halves.position.x) <= 6
+			and absi(whole.position.y - halves.position.y) <= 8)
+	_check("half steps: and is as fast at its end", absi(whole.size.x - halves.size.x) <= 12
+			and absi(whole.size.y - halves.size.y) <= 12)
+
 	print("OK" if _failed == 0 else "FAILED: %d" % _failed)
 	quit(1 if _failed > 0 else 0)
+
+
+# A rider flaps off to the right for a second and a half. Says where he is then,
+# and as the size how fast he goes.
+func _flight(half_steps: bool) -> Rect2i:
+	var rules: Rules = Rules.new()
+	rules.seed_random(3)
+	rules.half_steps = half_steps
+	rules.new_game()
+	for step: int in 45:
+		var keys: int = Rules.INPUT_FLAP if step % 10 == 0 else 0
+		if step > 15:
+			keys |= Rules.INPUT_RIGHT
+		for part: int in (2 if half_steps else 1):
+			# The first key only wakes him: it is let go at once.
+			rules.step(0 if step == 0 and part == 1 else keys)
+	return Rect2i(rules.player.dest.left, rules.player.dest.top, rules.player.h_vel, rules.player.v_vel)
 
 
 # A bird flies at a rider in the air from the right, `below` pixels lower by its

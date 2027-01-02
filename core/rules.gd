@@ -13,7 +13,7 @@ extends RefCounted
 ##   var rules := GlyphaRules.new()
 ##   rules.seed_random(some_number)
 ##   rules.new_game()
-##   rules.step(keys)    # thirty times a second, keys = INPUT_LEFT | INPUT_FLAP ...
+##   rules.step(keys)    # thirty times a second (sixty with half_steps), keys = INPUT_LEFT | INPUT_FLAP ...
 ## After a step, draw from the state (player, enemies, hand, eye, the lightning
 ## points, score, lives_left, level_on, num_ledges and platform_rects) and read
 ## `events` for what happened in that step.
@@ -306,7 +306,7 @@ var birds_gather_in_the_middle: bool = false
 ## move together, and the higher is the one who was it at the moment they first
 ## touched. false: as in the original.
 var judge_at_the_touch: bool = false
-## Ours, and a trial. step() is then called sixty times a second, and each call
+## Ours, not the original's. step() is then called sixty times a second, and each call
 ## is half a step. The rider's keys, his speed and every move and touch go by
 ## halves. What the birds decide, and everything that counts steps, still goes
 ## by whole ones, so the game is no faster. false: as in the original.

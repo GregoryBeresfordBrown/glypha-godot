@@ -1,6 +1,6 @@
 extends Node
-## The game around the rules: it starts and ends games, steps the rules thirty
-## times a second with what the player holds, and hands the result to the
+## The game around the rules: it starts and ends games, steps the rules sixty
+## times a second, by halves of a step, with what the player holds, and hands the result to the
 ## picture and the sounds.
 ##
 ## The rules (core/rules.gd) know nothing of all this. The picture
@@ -15,7 +15,7 @@ const Menus := preload("res://game/menus.gd")
 const Scores := preload("res://game/scores.gd")
 
 const GAME_SIZE := Vector2(640.0, 460.0)
-# Three rules are not the original's. With this many birds in play, a rider who
+# Four rules are not the original's. With this many birds in play, a rider who
 # lost a life comes back at the top of the hall, above them.
 const TOP_ENTRY_FROM := 5
 # And while he waits there, the birds gather in the middle of the hall, so
@@ -23,10 +23,11 @@ const TOP_ENTRY_FROM := 5
 const BIRDS_GATHER_IN_THE_MIDDLE := true
 # Who wins a duel is judged at the moment the two first touch.
 const JUDGE_AT_THE_TOUCH := true
+# The rules go by halves of a step, sixty a second: a key is felt sooner.
+const HALF_STEPS := true
 
 var _rules: Rules = null
 var _paused: bool = false
-var _sixty: bool = true  # a trial: the rules go by halves of a step
 var _stale: int = 0  # keys held since the rider was struck down: they count again once let go
 var _scores: Scores = Scores.new()
 
@@ -62,7 +63,6 @@ func _ready() -> void:
 	_menus.pause_pressed.connect(_pause)
 	_menus.resume_pressed.connect(_resume)
 	_menus.end_pressed.connect(_end_game)
-	_menus.rate_pressed.connect(_change_rate)
 
 	get_viewport().size_changed.connect(_place)
 	_place()
@@ -147,7 +147,7 @@ func _new_game() -> void:
 	_rules.top_entry_from = TOP_ENTRY_FROM
 	_rules.birds_gather_in_the_middle = BIRDS_GATHER_IN_THE_MIDDLE
 	_rules.judge_at_the_touch = JUDGE_AT_THE_TOUCH
-	_rules.half_steps = _sixty
+	_rules.half_steps = HALF_STEPS
 	_rules.new_game()
 	_stale = 0
 	_view.rules = _rules
@@ -179,12 +179,6 @@ func _show_or_hide_scores() -> void:
 		_view.show_scores(_scores.rows, -1)
 
 
-func _change_rate() -> void:
-	_sixty = not _sixty
-	_rules.half_steps = _sixty
-	_menus.show_rate(_sixty)
-
-
 func _pause() -> void:
 	if _playing() and not _paused:
 		_paused = true
@@ -199,7 +193,7 @@ func _resume() -> void:
 # Shows what fits the moment: the menu, the game's controls, or the pause screen.
 func _show_what_fits() -> void:
 	# Outside a game there is only the hall, which counts in whole steps.
-	Engine.physics_ticks_per_second = 60 if _sixty and _playing() and not _paused else 30
+	Engine.physics_ticks_per_second = 60 if HALF_STEPS and _playing() and not _paused else 30
 	if _paused:
 		_menus.show_paused()
 	elif _playing():

@@ -1,7 +1,7 @@
 extends RefCounted
 ## Where to draw what moves, between two steps of the rules.
 ##
-## The rules move everything thirty times a second, as the original does. A
+## The rules move everything in steps, sixty a second. A
 ## screen shows more pictures than that, and a figure that stands still for
 ## several of them and then jumps looks smeared to an eye that follows it. So
 ## a look may draw each figure part of the way from where it was a step ago to
