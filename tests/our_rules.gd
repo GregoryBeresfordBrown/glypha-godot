@@ -163,14 +163,6 @@ func _init() -> void:
 			break
 	_check("and a ledge ends its fall", fell.touched_ledge or rules.dead_enemies == 1)
 
-	# How an egg falls, out of a bird struck by a rider who comes down fast.
-	var fast: Rules.EnemyState = _egg_after_a_blow(false, 0)
-	_check("the rule off: the egg has the rider's speed", fast.v_vel == 200 and fast.h_vel == 100)
-	var slow: Rules.EnemyState = _egg_after_a_blow(true, 0)
-	_check("falling slowly: it is not thrown down, and half as fast aside", slow.v_vel == 0 and slow.h_vel == 50)
-	_check("and it falls at half the pace", _egg_after_a_blow(true, 10).v_vel == 20
-			and _egg_after_a_blow(false, 10).v_vel == 240)
-
 	# The same flight by whole steps and by halves.
 	var whole: Rect2i = _flight(false)
 	var halves: Rect2i = _flight(true)
@@ -202,21 +194,6 @@ func _egg_pays(more: bool, mode: int, got_clear: bool, touched_ledge: bool) -> i
 	rules.enemies[0].touched_ledge = touched_ledge
 	rules._resolve_enemy_player_hit(0, 0)
 	return rules.score
-
-
-# The egg so many steps after the blow.
-func _egg_after_a_blow(slowly: bool, steps: int) -> Rules.EnemyState:
-	var rules: Rules = _hall_with(1, 0)
-	rules.eggs_fall_slowly = slowly
-	rules.player.v_vel = 200
-	rules.player.h_vel = 100
-	var egg: Rules.EnemyState = rules.enemies[0]
-	egg.max_v_vel = Rules.JACKAL_MAX_V_VEL
-	egg.dest.offset_by(200, -290)  # in the open, over no ledge
-	rules._resolve_enemy_player_hit(0, 10)
-	for step: int in steps:
-		rules._handle_falling_enemy(0)
-	return egg
 
 
 # A rider flaps off to the right for a second and a half. Says where he is then,
