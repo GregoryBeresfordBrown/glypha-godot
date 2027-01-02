@@ -85,7 +85,11 @@ func _ready() -> void:
 
 	var credits: VBoxContainer = _text_screen(_credits_screen, _credits_room)
 	credits.alignment = BoxContainer.ALIGNMENT_CENTER
-	credits.add_child(_line("GLYPHA", Look.font(), 34, Look.GOLD))
+	var name_of_it: VBoxContainer = VBoxContainer.new()
+	name_of_it.add_theme_constant_override(&"separation", -4)
+	name_of_it.add_child(_line("GLYPHA", Look.font(), 34, Look.GOLD))
+	name_of_it.add_child(_line("Temple Lancers", Look.font(), 17, Look.GOLD))
+	credits.add_child(name_of_it)
 	credits.add_child(_line(WHO, Look.text_font(), 17, Look.SAND))
 	credits.add_child(_line(COPYRIGHT, Look.text_font(), 14, Color(Look.SAND, 0.7)))
 	var onward: HBoxContainer = HBoxContainer.new()

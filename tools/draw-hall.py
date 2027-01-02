@@ -368,20 +368,23 @@ def door():
     return "".join(out)
 
 
-NAME_PLATE = (26, 26, WALL[2] - 52, 46)  # left, top, width, height, on the slab
+NAME_PLATE = (26, 26, WALL[2] - 52, 62)  # left, top, width, height, on the slab
 
 
 def name_plate():
-    """The name, inlaid in gold, in a border."""
+    """The name, and under it which Glypha this is, inlaid in gold, in a border."""
     left, top, wide, tall = NAME_PLATE
     return (f'<rect x="{left}" y="{top}" width="{wide}" height="{tall}" rx="3" fill="#0d1022" opacity="0.82"/>'
             f'<rect x="{left}" y="{top}" width="{wide}" height="{tall}" rx="3" fill="none" stroke="{GOLD}" '
             f'stroke-width="1.4"/>'
             f'<rect x="{left + 3}" y="{top + 3}" width="{wide - 6}" height="{tall - 6}" rx="2" fill="none" '
             f'stroke="{GOLD_DIM}" stroke-width="0.7"/>'
-            f'<text x="{left + wide / 2}" y="{top + 33}" text-anchor="middle" '
+            f'<text x="{left + wide / 2 + 2.5}" y="{top + 33}" text-anchor="middle" '
             f'font-family="Avenir Next, Helvetica Neue, Arial" font-weight="800" font-size="27" letter-spacing="5" '
-            f'fill="{GOLD}">GLYPHA</text>')
+            f'fill="{GOLD}">GLYPHA</text>'
+            f'<text x="{left + wide / 2 + 1.2}" y="{top + 50}" text-anchor="middle" '
+            f'font-family="Avenir Next, Helvetica Neue, Arial" font-weight="700" font-size="11.5" letter-spacing="2.4" '
+            f'fill="{GOLD}">TEMPLE LANCERS</text>')
 
 
 def figures():
