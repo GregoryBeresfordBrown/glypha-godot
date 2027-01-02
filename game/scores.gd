@@ -1,16 +1,17 @@
 extends RefCounted
-## The ten best games on this device.
+## The ten best games of one kind on this device.
 
 const KEPT := 10
 
 ## The file they are kept in.
-var path: String = "user://scores.json"
+var path: String = ""
 
 ## Best first. Each is {"score": int, "level": int}.
 var rows: Array[Dictionary] = []
 
 
-func _init() -> void:
+func _init(file: String) -> void:
+	path = file
 	_load()
 
 

@@ -10,6 +10,7 @@ extends "res://game/view.gd"
 const Sprites := preload("res://game/hall_sprites.gd")
 const Eye := preload("res://game/hall_eye.gd")
 const ScoreBoard := preload("res://game/score_board.gd")
+const HelpBoard := preload("res://game/help_board.gd")
 const Look := preload("res://game/look.gd")
 
 const HALL := preload("res://assets/hall/hall.png")
@@ -275,12 +276,14 @@ func _draw_drip(on: Node2D, drip: Vector3) -> void:
 	on.draw_circle(Vector2(drip.x, drip.y), 0.9, Color(1.0, 0.74, 0.26), true, -1.0, true)
 
 
-# What lies over the birds: the scores with what still stands of the wall, and
+# What lies over the birds: the scores or the help with what still stands of the wall, and
 # the obelisks.
 func _draw_front(on: Node2D) -> void:
 	if wall_open > 0:
-		if result.is_empty():
-			ScoreBoard.draw(on, WALL, score_rows, score_marked)
+		if help:
+			HelpBoard.draw(on, WALL, _eye, _time, DisplayServer.is_touchscreen_available())
+		elif result.is_empty():
+			ScoreBoard.draw(on, WALL, score_rows, classic_rows)
 		else:
 			ScoreBoard.draw_result(on, WALL, score_rows, score_marked, result, result_age)
 		var standing: float = WALL.size.y - wall_open
@@ -289,7 +292,7 @@ func _draw_front(on: Node2D) -> void:
 			on.draw_texture_rect_region(DOOR,
 					Rect2(WALL.position.x, WALL.position.y + wall_open, WALL.size.x, standing),
 					Rect2(0.0, 0.0, DOOR.get_width(), standing * fine))
-	var lit: bool = rules != null and rules.flash_obelisks
+	var lit: bool = playing() and rules.flash_obelisks
 	on.draw_texture_rect(OBELISKS_LIT if lit else OBELISKS, OBELISKS_AT, false)
 
 
@@ -376,7 +379,7 @@ func _draw_top(on: Node2D) -> void:
 		_number(on, rules.lives_left - 1, LIVES_END)
 		_number(on, rules.score, SCORE_END)
 		_number(on, rules.level_on + 1, LEVEL_END)
-	if rules != null and (rules.lightning_count > 0 or rules.new_game_lightning >= 0):
+	if playing() and (rules.lightning_count > 0 or rules.new_game_lightning >= 0):
 		_draw_bolt(on, rules.left_lightning_pts)
 		_draw_bolt(on, rules.right_lightning_pts)
 

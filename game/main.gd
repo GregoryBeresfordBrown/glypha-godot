@@ -15,23 +15,29 @@ const Menus := preload("res://game/menus.gd")
 const Scores := preload("res://game/scores.gd")
 
 const GAME_SIZE := Vector2(640.0, 460.0)
-# Five rules are not the original's. With this many birds in play, a rider who
+# Five rules are not the original's. The first three are left out of a classic
+# game: where a rider comes back, what the birds do meanwhile, and the eggs.
+# The other two only make the same game fairer, and always hold.
+#
+# With this many birds in play, a rider who
 # lost a life comes back at the top of the hall, above them.
 const TOP_ENTRY_FROM := 5
 # And while he waits there, the birds gather in the middle of the hall, so
 # that he has the height when he moves.
 const BIRDS_GATHER_IN_THE_MIDDLE := true
+# No egg hatches while the rider is down or waits to start again.
+const EGGS_WAIT_FOR_THE_RIDER := true
 # Who wins a duel is judged at the moment the two first touch.
 const JUDGE_AT_THE_TOUCH := true
 # The rules go by halves of a step, sixty a second: a key is felt sooner.
 const HALF_STEPS := true
-# No egg hatches while the rider is down or waits to start again.
-const EGGS_WAIT_FOR_THE_RIDER := true
 
 var _rules: Rules = null
 var _paused: bool = false
 var _stale: int = 0  # keys held since the rider was struck down: they count again once let go
-var _scores: Scores = Scores.new()
+var _classic: bool = false  # the game being played, or played last, is a classic one
+var _scores: Scores = Scores.new("user://scores.json")
+var _classic_scores: Scores = Scores.new("user://classic_scores.json")
 
 # The game's own part of the screen. Nothing of the game is drawn outside it:
 # a bird halfway over the edge shows its other half at the other side, not in
@@ -61,7 +67,9 @@ func _ready() -> void:
 	over_the_game.add_child(_menus)
 
 	_menus.play_pressed.connect(_new_game)
+	_menus.classic_pressed.connect(_new_game.bind(true))
 	_menus.scores_pressed.connect(_show_or_hide_scores)
+	_menus.help_pressed.connect(_show_or_hide_help)
 	_menus.pause_pressed.connect(_pause)
 	_menus.resume_pressed.connect(_resume)
 	_menus.end_pressed.connect(_end_game)
@@ -142,27 +150,30 @@ func _held() -> int:
 	return held
 
 
-func _new_game() -> void:
+func _new_game(classic: bool = false) -> void:
+	_classic = classic
 	# A new set of rules for every game: nothing is left over from the last.
 	_rules = Rules.new()
 	_rules.seed_random(randi())
-	_rules.top_entry_from = TOP_ENTRY_FROM
-	_rules.birds_gather_in_the_middle = BIRDS_GATHER_IN_THE_MIDDLE
+	if not classic:
+		_rules.top_entry_from = TOP_ENTRY_FROM
+		_rules.birds_gather_in_the_middle = BIRDS_GATHER_IN_THE_MIDDLE
+		_rules.eggs_wait_for_the_rider = EGGS_WAIT_FOR_THE_RIDER
 	_rules.judge_at_the_touch = JUDGE_AT_THE_TOUCH
 	_rules.half_steps = HALF_STEPS
-	_rules.eggs_wait_for_the_rider = EGGS_WAIT_FOR_THE_RIDER
 	_rules.new_game()
 	_stale = 0
 	_view.rules = _rules
-	_view.hide_scores()
+	_view.close_wall()
 	_sounds.play_events(_rules.events)
 	_paused = false
 	_show_what_fits()
 
 
 func _game_over() -> void:
-	var place: int = _scores.add(_rules.score, _rules.level_on + 1)
-	_view.show_scores(_scores.rows, place, {"score": _rules.score, "level": _rules.level_on + 1})
+	var kind: Scores = _classic_scores if _classic else _scores
+	var place: int = kind.add(_rules.score, _rules.level_on + 1)
+	_view.show_result(kind.rows, place, {"score": _rules.score, "level": _rules.level_on + 1, "classic": _classic})
 	_show_what_fits()
 
 
@@ -176,10 +187,17 @@ func _end_game() -> void:
 
 func _show_or_hide_scores() -> void:
 	# After a game its result is there first, and the whole list behind it.
-	if _view.scores_shown() and _view.result.is_empty():
-		_view.hide_scores()
+	if _view.scores_shown():
+		_view.close_wall()
 	else:
-		_view.show_scores(_scores.rows, -1)
+		_view.show_scores(_scores.rows, _classic_scores.rows)
+
+
+func _show_or_hide_help() -> void:
+	if _view.help_shown():
+		_view.close_wall()
+	else:
+		_view.show_help()
 
 
 func _pause() -> void:

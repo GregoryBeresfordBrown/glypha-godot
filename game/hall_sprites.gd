@@ -40,6 +40,13 @@ static func draw(on: CanvasItem, rules: Rules, glide: Glide, time: float) -> voi
 	_draw_enemies(on, rules, glide)
 
 
+## Draws one picture of a sheet by itself at a place, so many times its size.
+static func still(on: CanvasItem, sheet: Texture2D, frame: Vector2, number: int, at: Vector2, size: float) -> void:
+	on.draw_set_transform(at, 0.0, Vector2(size, size))
+	_frame(on, sheet, frame, number, Rect2(Vector2.ZERO, frame))
+	on.draw_set_transform(Vector2.ZERO)
+
+
 # Draws frame `number` of a sheet whose frames are `frame` in size, in the box
 # the rules give. Only as many rows as the box is tall are shown; `sunk` says
 # that the rest is in the ground, so nothing is drawn under the box.

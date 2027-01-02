@@ -69,6 +69,11 @@ func draw(on: CanvasItem, rules: Rules, glide: Glide, time: float) -> void:
 
 
 # `life` is how far it has come out of the wall: 0 not at all, 1 wholly.
+## Draws it open at a place, for a picture of it.
+func show(on: CanvasItem, at: Vector2, time: float) -> void:
+	_draw(on, at, 0, 1.0, time)
+
+
 func _draw(on: CanvasItem, at: Vector2, picture: int, life: float, time: float) -> void:
 	var tint: Color = Color(1.0, 1.0, 1.0, life * life)
 	for number: int in _snakes.size():

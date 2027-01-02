@@ -7,13 +7,17 @@ const Look := preload("res://game/look.gd")
 const Licences := preload("res://game/licences.gd")
 
 signal play_pressed
+signal classic_pressed
 signal scores_pressed
+signal help_pressed
 signal pause_pressed
 signal resume_pressed
 signal end_pressed
 
 const EDGE := 16.0  # how far everything stays from the screen's edge
 const PAUSE_SIZE := 44.0
+const BUTTON_WIDE := 130.0
+const MENU_BUTTON_WIDE := 112.0  # five in a row have to fit a small phone
 const TEXT_WIDE := 600.0  # the widest the column of text gets
 
 const WHO := "Original game by John Calhoun\nRebuilt by Greg Brown and Claude"
@@ -40,8 +44,12 @@ func _ready() -> void:
 
 	_menu.add_theme_constant_override(&"separation", 12)
 	_menu.add_child(_button("Play", true, play_pressed.emit))
+	_menu.add_child(_button("Classic", false, classic_pressed.emit))
 	_menu.add_child(_button("Scores", false, scores_pressed.emit))
+	_menu.add_child(_button("Help", false, help_pressed.emit))
 	_menu.add_child(_button("Credits", false, show_credits))
+	for button: Button in _menu.get_children():
+		button.custom_minimum_size.x = MENU_BUTTON_WIDE
 	add_child(_menu)
 
 	_pause_button.custom_minimum_size = Vector2(PAUSE_SIZE, PAUSE_SIZE)
@@ -174,7 +182,7 @@ func _line(text: String, letters: Font, points: int, colour: Color) -> Label:
 func _button(text: String, main: bool, on_press: Callable) -> Button:
 	var button: Button = Button.new()
 	button.text = text
-	button.custom_minimum_size = Vector2(130.0, 50.0)
+	button.custom_minimum_size = Vector2(BUTTON_WIDE, 50.0)
 	button.focus_mode = Control.FOCUS_NONE
 	button.add_theme_font_override(&"font", Look.font())
 	button.add_theme_font_size_override(&"font_size", 20)

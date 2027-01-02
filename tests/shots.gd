@@ -31,9 +31,10 @@ func _initialize() -> void:
 	_main = (load("res://game/main.tscn") as PackedScene).instantiate()
 	root.add_child(_main)
 	# The script's games stay out of the player's scores.
-	var scores: RefCounted = _main.get("_scores")
-	scores.set("path", "user://scores-of-the-test.json")
-	(scores.get("rows") as Array).clear()
+	for kind: String in ["_scores", "_classic_scores"]:
+		var scores: RefCounted = _main.get(kind)
+		scores.set("path", "user://scores-of-the-test.json")
+		(scores.get("rows") as Array).clear()
 
 
 func _physics_process(_delta: float) -> bool:
