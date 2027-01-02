@@ -116,6 +116,10 @@ func show_game() -> void:
 	_show(_pause_button)
 
 
+func show_nothing() -> void:
+	_show(null)
+
+
 func show_paused() -> void:
 	_show(_pause_screen)
 

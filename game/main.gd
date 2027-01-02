@@ -35,6 +35,12 @@ const JUDGE_AT_THE_TOUCH := true
 # The rules go by halves of a step, sixty a second: a key is felt sooner.
 const HALF_STEPS := true
 
+# On a screen this small (in points, its short side) what is behind the wall is
+# too small to read, so the picture comes nearer to it, and the buttons go.
+const SMALL_SCREEN := 500.0
+const NEARER_TAKES := 0.4  # seconds
+const ROUND_THE_WALL := 12.0  # how much of the hall stays in sight above and below it
+
 var _rules: Rules = null
 var _paused: bool = false
 var _stale: int = 0  # keys held since the rider was struck down: they count again once let go
@@ -51,6 +57,7 @@ var _sounds: Sounds = Sounds.new()
 var _controls: TouchControls = TouchControls.new()
 var _menus: Menus = Menus.new()
 var _points: float = 1.0  # screen pixels to a point
+var _near: float = 0.0  # how far the picture has come to the wall: 0 the whole hall, 1 there
 
 
 func _ready() -> void:
@@ -85,6 +92,16 @@ func _ready() -> void:
 		_new_game()
 
 
+func _process(delta: float) -> void:
+	var goal: float = 1.0 if _reading_near() else 0.0
+	if _near == goal:
+		return
+	_near = move_toward(_near, goal, delta / NEARER_TAKES)
+	_place_hall()
+	if _near == 0.0:
+		_show_what_fits()
+
+
 func _physics_process(_delta: float) -> void:
 	if _paused:
 		return
@@ -110,7 +127,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if key == null or not key.pressed or key.echo:
 		return
 	if key.physical_keycode == KEY_ESCAPE:
-		if _paused:
+		if _reading_near():
+			_view.close_wall()
+		elif _paused:
 			_resume()
 		else:
 			_pause()
@@ -119,6 +138,13 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_resume()
 		elif not _playing():
 			_new_game()
+
+
+# With the buttons gone, a tap anywhere leads back to them.
+func _unhandled_input(event: InputEvent) -> void:
+	var tap: InputEventMouseButton = event as InputEventMouseButton
+	if tap != null and tap.pressed and _reading_near():
+		_view.close_wall()
 
 
 func _playing() -> bool:
@@ -170,6 +196,8 @@ func _new_game(classic: bool = false) -> void:
 	_stale = 0
 	_view.rules = _rules
 	_view.close_wall()
+	_near = 0.0
+	_place_hall()
 	_sounds.play_events(_rules.events)
 	_paused = false
 	_show_what_fits()
@@ -196,6 +224,7 @@ func _show_or_hide_scores() -> void:
 		_view.close_wall()
 	else:
 		_view.show_scores(_scores.rows, _classic_scores.rows)
+	_show_what_fits()
 
 
 func _show_or_hide_help() -> void:
@@ -203,6 +232,13 @@ func _show_or_hide_help() -> void:
 		_view.close_wall()
 	else:
 		_view.show_help()
+	_show_what_fits()
+
+
+# Help or the scores are open, on a screen too small to read them from afar.
+func _reading_near() -> bool:
+	var screen: Vector2 = get_viewport().get_visible_rect().size
+	return minf(screen.x, screen.y) < SMALL_SCREEN and (_view.help_shown() or _view.scores_shown())
 
 
 func _pause() -> void:
@@ -224,20 +260,30 @@ func _show_what_fits() -> void:
 		_menus.show_paused()
 	elif _playing():
 		_menus.show_game()
+	elif _reading_near():
+		_menus.show_nothing()
 	else:
 		_menus.show_menu()
 	_controls.keep_out = _menus.pause_button_box()
 	_controls.visible = _playing() and not _paused and DisplayServer.is_touchscreen_available()
 
 
-# The game is as large as fits the screen, in the middle of it.
-func _place() -> void:
+# The game is as large as fits the screen, in the middle of it, or so near that
+# the wall fills the screen's height.
+func _place_hall() -> void:
 	var screen: Vector2 = get_viewport().get_visible_rect().size
-	var fit: float = minf(screen.x / GAME_SIZE.x, screen.y / GAME_SIZE.y)
+	var wall: Rect2 = HallView.WALL
+	var far: float = minf(screen.x / GAME_SIZE.x, screen.y / GAME_SIZE.y)
+	var near: float = minf(screen.x / wall.size.x, screen.y / (wall.size.y + 2.0 * ROUND_THE_WALL))
+	var way: float = smoothstep(0.0, 1.0, _near)
+	var fit: float = lerpf(far, near, way)
 	_frame.size = GAME_SIZE * fit
-	_frame.position = (screen - _frame.size) / 2.0
+	_frame.position = screen / 2.0 - (GAME_SIZE / 2.0).lerp(wall.get_center(), way) * fit
 	_view.scale = Vector2(fit, fit)
 
+
+func _place() -> void:
+	_place_hall()
 	if OS.has_feature("mobile"):
 		var safe: Rect2i = DisplayServer.get_display_safe_area()
 		var whole: Vector2i = DisplayServer.window_get_size()
