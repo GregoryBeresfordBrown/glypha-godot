@@ -28,6 +28,8 @@ const BIRDS_GATHER_IN_THE_MIDDLE := true
 const EGGS_WAIT_FOR_THE_RIDER := true
 # A bird out of an egg that was left to hatch pays half, and half again.
 const HATCHED_BIRDS_PAY_LESS := true
+# An egg caught as it falls pays double.
+const FALLING_EGGS_PAY_MORE := true
 # Who wins a duel is judged at the moment the two first touch.
 const JUDGE_AT_THE_TOUCH := true
 # The rules go by halves of a step, sixty a second: a key is felt sooner.
@@ -161,6 +163,7 @@ func _new_game(classic: bool = false) -> void:
 		_rules.birds_gather_in_the_middle = BIRDS_GATHER_IN_THE_MIDDLE
 		_rules.eggs_wait_for_the_rider = EGGS_WAIT_FOR_THE_RIDER
 		_rules.hatched_birds_pay_less = HATCHED_BIRDS_PAY_LESS
+		_rules.falling_eggs_pay_more = FALLING_EGGS_PAY_MORE
 	_rules.judge_at_the_touch = JUDGE_AT_THE_TOUCH
 	_rules.half_steps = HALF_STEPS
 	_rules.new_game()
