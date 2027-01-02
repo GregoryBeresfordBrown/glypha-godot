@@ -306,6 +306,11 @@ var birds_gather_in_the_middle: bool = false
 ## move together, and the higher is the one who was it at the moment they first
 ## touched. false: as in the original.
 var judge_at_the_touch: bool = false
+## Ours, not the original's. From the moment the rider is struck down until he
+## moves again no egg gets nearer to hatching; then each goes on where it was.
+## So eggs are no danger to a rider who comes back, and top_entry_from does not
+## count them. false: eggs hatch all the time, as in the original.
+var eggs_wait_for_the_rider: bool = false
 ## Ours, not the original's. step() is then called sixty times a second, and each call
 ## is half a step. The rider's keys, his speed and every move and touch go by
 ## halves. What the birds decide, and everything that counts steps, still goes
@@ -847,13 +852,20 @@ func reset_player(initial_place: bool) -> void:
 
 # The birds a rider who comes back will have around him: those that are out,
 # those waiting their turn to appear (he waits longer than they do), and the
-# eggs, which hatch.
+# eggs, which hatch, unless they wait for him.
 func _birds_in_play() -> int:
 	var in_play: int = 0
 	for i: int in num_enemies:
-		if enemies[i].mode != DEAD_AND_GONE:
+		var mode: int = enemies[i].mode
+		var is_egg: bool = mode == FALLING or mode == EGG_TIMER
+		if mode != DEAD_AND_GONE and not (is_egg and eggs_wait_for_the_rider):
 			in_play += 1
 	return in_play
+
+
+# Struck down, or put back and not yet moving.
+func _rider_is_away() -> bool:
+	return player.mode != FLYING and player.mode != WALKING
 
 
 func _off_a_mortal() -> void:
@@ -1457,7 +1469,7 @@ func _move_enemies() -> void:
 			FALLING:
 				_handle_falling_enemy(i)
 			EGG_TIMER:
-				if _step_ends():
+				if _step_ends() and not (eggs_wait_for_the_rider and _rider_is_away()):
 					_handle_egg_enemy(i)
 
 		e.was_dest.copy_from(e.dest)

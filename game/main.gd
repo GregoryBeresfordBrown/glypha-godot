@@ -15,7 +15,7 @@ const Menus := preload("res://game/menus.gd")
 const Scores := preload("res://game/scores.gd")
 
 const GAME_SIZE := Vector2(640.0, 460.0)
-# Four rules are not the original's. With this many birds in play, a rider who
+# Five rules are not the original's. With this many birds in play, a rider who
 # lost a life comes back at the top of the hall, above them.
 const TOP_ENTRY_FROM := 5
 # And while he waits there, the birds gather in the middle of the hall, so
@@ -25,6 +25,8 @@ const BIRDS_GATHER_IN_THE_MIDDLE := true
 const JUDGE_AT_THE_TOUCH := true
 # The rules go by halves of a step, sixty a second: a key is felt sooner.
 const HALF_STEPS := true
+# No egg hatches while the rider is down or waits to start again.
+const EGGS_WAIT_FOR_THE_RIDER := true
 
 var _rules: Rules = null
 var _paused: bool = false
@@ -148,6 +150,7 @@ func _new_game() -> void:
 	_rules.birds_gather_in_the_middle = BIRDS_GATHER_IN_THE_MIDDLE
 	_rules.judge_at_the_touch = JUDGE_AT_THE_TOUCH
 	_rules.half_steps = HALF_STEPS
+	_rules.eggs_wait_for_the_rider = EGGS_WAIT_FOR_THE_RIDER
 	_rules.new_game()
 	_stale = 0
 	_view.rules = _rules

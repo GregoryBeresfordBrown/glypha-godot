@@ -2,7 +2,8 @@ extends SceneTree
 ## The rules that are ours, not the original's (core/rules.gd): where a rider
 ## comes back after a death when many birds are in play (top_entry_from), and
 ## where the birds go while he waits there (birds_gather_in_the_middle), who wins a
-## duel (judge_at_the_touch), and the finer clock (half_steps).
+## duel (judge_at_the_touch), the finer clock (half_steps),
+## and the eggs that wait (eggs_wait_for_the_rider).
 ##
 ##     godot --headless --path . --script tests/our_rules.gd
 ##
@@ -77,6 +78,40 @@ func _init() -> void:
 	_check("at the touch: level is a bounce", _duel(true, -6, 0, 0, 0) == Rules.EV_JOUST_DRAW)
 	_check("a bounce is not judged again at once", _duel(true, -6, 0, 0, 6) == Rules.EV_JOUST_DRAW)
 	_check("across the edge of the screen too", _duel(true, 10, 616, -400, 0) == Rules.EV_ENEMY_KILLED)
+
+	# Eggs, while the rider is down and until he moves again.
+	rules = _hall_with(4, 5)
+	rules.eggs_wait_for_the_rider = true
+	rules.enemies[6].mode = Rules.EGG_TIMER
+	rules.enemies[7].mode = Rules.FALLING
+	rules.reset_player(false)
+	_check("eggs that wait are not counted: four birds and two eggs, on a ledge", not rules.player.at_the_top)
+	for half: bool in [false, true]:
+		for waits: bool in [false, true]:
+			rules = _hall_with(0, 0)
+			rules.half_steps = half
+			rules.eggs_wait_for_the_rider = waits
+			var egg: Rules.EnemyState = rules.enemies[0]
+			egg.mode = Rules.EGG_TIMER
+			egg.frame = 200
+			egg.dest.set_to(100, 260, 124, 284)
+			var calls: int = 2 if half else 1
+			var name: String = "%s steps, the rule %s: " % ["half" if half else "whole", "on" if waits else "off"]
+			rules.player.mode = Rules.BONES
+			rules.player.frame = 20
+			while rules.player.mode == Rules.BONES:
+				rules.step(0)
+			for step: int in 50 * calls:
+				rules.step(0)
+			if waits:
+				_check(name + "an egg's time stands still while he is down and waits", egg.frame == 200)
+			else:
+				_check(name + "an egg's time runs on", egg.frame < 150)
+			rules.step(Rules.INPUT_LEFT)
+			var left: int = egg.frame
+			for step: int in 10 * calls:
+				rules.step(0)
+			_check(name + "and it runs once he moves", absi(left - egg.frame - 10) <= 1)
 
 	# The same flight by whole steps and by halves.
 	var whole: Rect2i = _flight(false)

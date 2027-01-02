@@ -13,11 +13,13 @@ const Rules := preload("res://core/rules.gd")
 
 # How many steps the player waits after it is put back before it moves.
 const WAITS: Array[int] = [0, 150]
-# Each: what it is called, top_entry_from, birds_gather_in_the_middle.
+# Each: what it is called, top_entry_from, birds_gather_in_the_middle,
+# eggs_wait_for_the_rider.
 const RULES: Array = [
-	["the original: on a ledge", 0, false],
-	["at the top", 5, false],
-	["at the top, birds gather", 5, true],
+	["the original: on a ledge", 0, false, false],
+	["at the top", 5, false, false],
+	["at the top, birds gather", 5, true, false],
+	["and the eggs wait", 5, true, true],
 ]
 const SOON := 150  # a life that ends within so many steps of the first move was lost on the way back in
 const MOST_STEPS := 40000  # a game is given up after this many
@@ -45,6 +47,7 @@ func _try(what: Array, waits: int, games: int, level: int) -> void:
 		rules.seed_random(1000 + game)
 		rules.top_entry_from = what[1]
 		rules.birds_gather_in_the_middle = what[2]
+		rules.eggs_wait_for_the_rider = what[3]
 		rules.start_at_level(level)
 		_chance = 77 + game
 		var idle_for: int = 0
