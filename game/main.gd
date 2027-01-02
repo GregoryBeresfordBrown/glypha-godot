@@ -15,9 +15,8 @@ const Menus := preload("res://game/menus.gd")
 const Scores := preload("res://game/scores.gd")
 
 const GAME_SIZE := Vector2(640.0, 460.0)
-# Five rules are not the original's. The first three are left out of a classic
-# game: where a rider comes back, what the birds do meanwhile, and the eggs.
-# The other two only make the same game fairer, and always hold.
+# Some rules are not the original's. Those for coming back and for points are
+# left out of a classic game. The last two only make the same game fairer, and always hold.
 #
 # With this many birds in play, a rider who
 # lost a life comes back at the top of the hall, above them.
@@ -27,6 +26,8 @@ const TOP_ENTRY_FROM := 5
 const BIRDS_GATHER_IN_THE_MIDDLE := true
 # No egg hatches while the rider is down or waits to start again.
 const EGGS_WAIT_FOR_THE_RIDER := true
+# A bird out of an egg that was left to hatch pays half, and half again.
+const HATCHED_BIRDS_PAY_LESS := true
 # Who wins a duel is judged at the moment the two first touch.
 const JUDGE_AT_THE_TOUCH := true
 # The rules go by halves of a step, sixty a second: a key is felt sooner.
@@ -159,6 +160,7 @@ func _new_game(classic: bool = false) -> void:
 		_rules.top_entry_from = TOP_ENTRY_FROM
 		_rules.birds_gather_in_the_middle = BIRDS_GATHER_IN_THE_MIDDLE
 		_rules.eggs_wait_for_the_rider = EGGS_WAIT_FOR_THE_RIDER
+		_rules.hatched_birds_pay_less = HATCHED_BIRDS_PAY_LESS
 	_rules.judge_at_the_touch = JUDGE_AT_THE_TOUCH
 	_rules.half_steps = HALF_STEPS
 	_rules.new_game()

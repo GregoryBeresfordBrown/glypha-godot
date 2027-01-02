@@ -265,6 +265,7 @@ class EnemyState:
 	var max_h_vel: int = 0
 	var max_v_vel: int = 0
 	var facing_right: bool = false
+	var hatched: int = 0  # times it came out of an egg that was left (see hatched_birds_pay_less)
 
 
 ## What happened in the last step (or in new_game()), in order. See the EV_ names.
@@ -311,6 +312,12 @@ var judge_at_the_touch: bool = false
 ## So eggs are no danger to a rider who comes back, and top_entry_from does not
 ## count them. false: eggs hatch all the time, as in the original.
 var eggs_wait_for_the_rider: bool = false
+## Ours, not the original's. A bird out of an egg that was left to hatch pays
+## half of what it would, and half again each time it hatches, so that letting
+## eggs hatch is no way to win points. The eggs an egg wave starts with are
+## nobody's doing: their first hatching costs nothing. false: a bird always
+## pays the same, as in the original.
+var hatched_birds_pay_less: bool = false
 ## Ours, not the original's. step() is then called sixty times a second, and each call
 ## is half a step. The rider's keys, his speed and every move and touch go by
 ## halves. What the birds decide, and everything that counts steps, still goes
@@ -1556,8 +1563,10 @@ func _init_enemy(i: int, reincarnated: bool) -> void:
 		e.passes = 0
 		if (level_on % 5) == 4:  # Egg Wave
 			e.mode = EGG_TIMER
+			e.hatched = -1
 		else:
 			e.mode = IDLE
+			e.hatched = 0
 		if i < num_owls:
 			e.kind = OWL
 		elif i > (num_owls + 6):
@@ -2023,6 +2032,7 @@ func _handle_egg_enemy(i: int) -> void:
 			e.h_vel = 0
 			e.v_vel = 0
 			e.mode = SPAWNING
+			e.hatched += 1
 			e.kind += 1
 			if e.kind > JACKAL:
 				e.kind = JACKAL
@@ -2083,13 +2093,14 @@ func _resolve_enemy_player_hit(i: int, diff: int) -> void:
 			match e.kind:
 				OWL:
 					points = 500
-					_add_to_score(500)
 				WOLF:
 					points = 1000
-					_add_to_score(1000)
 				JACKAL:
 					points = 1500
-					_add_to_score(1500)
+			if hatched_birds_pay_less and e.hatched > 0:
+				# In fifties, and never nothing.
+				points = maxi((points >> mini(e.hatched, 10)) / 50 * 50, 50)
+			_add_to_score(points)
 			_emit(SOUND_BOOM2, EV_ENEMY_KILLED, {"enemy": i, "enemy_kind": e.kind, "points": points})
 		else:  # neither player nor enemy killed
 			if e.h_vel > 0:

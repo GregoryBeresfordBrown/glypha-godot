@@ -113,6 +113,19 @@ func _init() -> void:
 				rules.step(0)
 			_check(name + "and it runs once he moves", absi(left - egg.frame - 10) <= 1)
 
+	# What a bird pays that came out of an egg that was left.
+	_check("a bird that never hatched pays in full", _pays(true, 0) == 1500)
+	_check("nor does the first hatching of an egg wave cost", _pays(true, -1) == 1500)
+	_check("hatched once it pays half", _pays(true, 1) == 750)
+	_check("and less each time, but never nothing", _pays(true, 2) == 350 and _pays(true, 9) == 50)
+	_check("the rule off: it always pays the same", _pays(false, 3) == 1500)
+	rules = _hall_with(0, 0)
+	rules.enemies[0].mode = Rules.EGG_TIMER
+	rules.enemies[0].frame = 2
+	for step: int in 3:
+		rules.step(0)
+	_check("hatching is counted", rules.enemies[0].mode == Rules.SPAWNING and rules.enemies[0].hatched == 1)
+
 	# The same flight by whole steps and by halves.
 	var whole: Rect2i = _flight(false)
 	var halves: Rect2i = _flight(true)
@@ -123,6 +136,16 @@ func _init() -> void:
 
 	print("OK" if _failed == 0 else "FAILED: %d" % _failed)
 	quit(1 if _failed > 0 else 0)
+
+
+# What the best bird pays that hatched so many times.
+func _pays(less: bool, hatched: int) -> int:
+	var rules: Rules = _hall_with(1, 0)
+	rules.hatched_birds_pay_less = less
+	rules.enemies[0].kind = Rules.JACKAL
+	rules.enemies[0].hatched = hatched
+	rules._resolve_enemy_player_hit(0, 10)
+	return rules.score
 
 
 # A rider flaps off to the right for a second and a half. Says where he is then,
