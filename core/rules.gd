@@ -329,6 +329,12 @@ var hatched_birds_pay_less: bool = false
 ## drops into his lap as he strikes the bird takes no skill. false: an egg
 ## always pays 500, as in the original.
 var falling_eggs_pay_more: bool = false
+## Ours, not the original's. Who strikes a bird takes over its speed, often
+## upward, and the egg his, often downward; and as both fall equally fast he
+## never gets to it. With this the egg is not thrown down, goes half as fast
+## sideways, and falls at half the pace, so that it can be caught anywhere and
+## not only under the roof. false: as in the original.
+var eggs_fall_slowly: bool = false
 ## Ours, not the original's. step() is then called sixty times a second, and each call
 ## is half a step. The rider's keys, his speed and every move and touch go by
 ## halves. What the birds decide, and everything that counts steps, still goes
@@ -1990,7 +1996,7 @@ func _handle_falling_enemy(i: int) -> void:
 	if not player.dest.sect(e.dest) and not (player.wrapping and player.wrap_dest.sect(e.dest)):
 		e.got_clear = true
 
-	e.v_vel += _share(GRAVITY)
+	e.v_vel += _share(GRAVITY / 2 if eggs_fall_slowly else GRAVITY)
 
 	if e.v_vel > e.max_v_vel:
 		e.v_vel = e.max_v_vel
@@ -2134,6 +2140,9 @@ func _resolve_enemy_player_hit(i: int, diff: int) -> void:
 		was_vel = p.v_vel
 		p.v_vel = e.v_vel
 		e.v_vel = was_vel
+		if eggs_fall_slowly and e.mode == FALLING:
+			e.h_vel /= 2
+			e.v_vel = mini(e.v_vel, 0)
 
 
 func _player_is_higher_by(i: int) -> int:
